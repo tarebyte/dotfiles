@@ -128,7 +128,7 @@
       }
     }
   },
-  "outputStyle": "Concise",
+  "outputStyle": "Plain",
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "medium"
