@@ -44,6 +44,11 @@ To remove a file, `git rm` it and run `mise dot apply`. mise removes links whose
 - Keep hooks out of the template; per-Mac apps (Xirp, rex) install them. The shared `statusLine` undoes Xirp's wrapper on each apply.
 - Work-only instructions go in untracked `~/.claude/rules/`.
 
+Skills come from three places. Skills written here live in `home/.claude/skills/` and reach every Mac. `mise run skills` runs `script/install-skills`, which installs third-party skills with `gh skill`. `mise bootstrap` runs it through its `bootstrap` task. To add a skill, edit the script's list, and gate personal-only skills on `~/.config/homebrew/env`. Rex and Xirp install their own skills, so leave those out. Work skills stay out of this public repo.
+
+- The script skips a skill whose folder exists, so it never updates. Run `gh skill update --all` to update.
+- It needs `gh auth login`; without it the script prints `⚠` and exits 0. Run `mise run skills` after signing in.
+
 ## Git identity
 
 The git config is rendered into a real file, not linked, because VS Code Dev Containers copy `~/.config/git/config` verbatim and skip `[include]` ([vscode-remote-release#3331](https://github.com/microsoft/vscode-remote-release/issues/3331)).

@@ -78,3 +78,12 @@ run = [
   "TMUX_PLUGIN_MANAGER_PATH=~/.tmux/plugins/ ~/.tmux/plugins/tpm/bin/install_plugins",
   "nvim --headless '+Lazy! install' +qa",
 ]
+
+# Claude Code skills. `mise bootstrap` runs the bootstrap task last; run
+# `mise run skills` alone after `gh auth login`.
+[tasks.skills]
+description = "Install missing third-party Claude Code skills"
+run = "~/src/tarebyte/dotfiles/script/install-skills"
+
+[tasks.bootstrap]
+depends = ["skills"]
