@@ -3,11 +3,11 @@
 # macOS machine setup: `mise bootstrap` applies all of it, and
 # `mise dot apply` applies only [dotfiles]. Codespaces never read this file.
 # The repo must live at ~/src/tarebyte/dotfiles. mise resolves relative
-# sources from the link in ~/.config/mise, not from the repo, and does not
-# template source paths, so the clone path is written out below.
+# sources from the link in ~/.config/mise, not from the repo, so no entry
+# names a source: each one reads the same home-relative path under root.
 
 [settings.dotfiles]
-# Entries without a source link from the same home-relative path in here.
+# Every [dotfiles] entry reads its file from the same home-relative path in here.
 root = "~/src/tarebyte/dotfiles/home"
 
 # Per-Mac Git identity, asked for once and kept in $MISE_STATE_DIR/vars.toml.
@@ -27,8 +27,8 @@ required = "Run `mise vars prompt` to set git_signingkey"
 # runtime writes such as fish_variables stay out of the repo.
 # Add an entry here when you add a new top-level item to home/.
 "~/.bin" = { mode = "symlink-each", manifest = "git" }
-"~/.claude" = { mode = "symlink-each", manifest = "git" }
-"~/.config" = { mode = "symlink-each", manifest = "git" }
+"~/.claude" = { mode = "symlink-each", manifest = "git", exclude = ["settings.json"] }
+"~/.config" = { mode = "symlink-each", manifest = "git", exclude = ["git/config", "local/git/allowed_signers"] }
 "~/.ctags.d" = { mode = "symlink-each", manifest = "git" }
 "~/.ssh" = { mode = "symlink-each", manifest = "git" }
 "~/.dircolors" = {}
@@ -36,15 +36,16 @@ required = "Run `mise vars prompt` to set git_signingkey"
 "~/.pryrc" = {}
 "~/.rubocop.yml" = {}
 "~/.tmux.conf" = {}
-# A real file, not a symlink: Dev Containers copy it verbatim and skip [include].
-"~/.config/git/config" = { source = "~/src/tarebyte/dotfiles/templates/git-config.tmpl", mode = "template" }
-"~/.config/local/git/allowed_signers" = { source = "~/src/tarebyte/dotfiles/templates/allowed_signers.tmpl", mode = "template" }
+# Templates, excluded from the links above. The git config is a real file, not
+# a symlink: Dev Containers copy it verbatim and skip [include].
+"~/.config/git/config" = { mode = "template" }
+"~/.config/local/git/allowed_signers" = { mode = "template" }
 # Claude Code rewrites this file, so mise owns only the keys in the template
 # (deep-merged; arrays are replaced) and leaves the rest to each Mac. Hooks
 # come from per-Mac apps, so they stay out. statusLine is shared, which also
-# undoes Xirp's wrapper. Removing a key from the template does not remove it
-# from the file.
-"~/.claude/settings.json/shared" = { source = "~/src/tarebyte/dotfiles/templates/claude-settings.json", merge = true }
+# undoes Xirp's wrapper. Removing a key from home/.claude/settings.json does
+# not remove it from the file.
+"~/.claude/settings.json/shared" = { merge = true }
 
 # fzf.fish, loaded by config.fish. Bump ref to update it.
 [bootstrap.repos]

@@ -2,7 +2,7 @@
 
 Personal dotfiles. On macOS, **mise** sets up the whole machine from `home/.config/mise/conf.d/bootstrap.toml`: Homebrew packages, dotfile links, the rendered git config, macOS defaults, a LaunchAgent, the login shell, and tools. `home/` mirrors `$HOME`, and files use their real names (no `dot_` prefix). Everything else (`script/`, `templates/`, `codespaces/`, repo docs) sits outside `home/` and is never linked.
 
-The repo must be cloned at `~/src/tarebyte/dotfiles`; nothing depends on the macOS username. `bootstrap.toml` is itself linked into `~/.config/mise`, and mise resolves relative `source` paths from the link, not from the repo. So `dotfiles.root` points at `home/` (link entries need no `source`), and the three template entries spell out the clone path, because mise does not template `source`.
+The repo must be cloned at `~/src/tarebyte/dotfiles`; nothing depends on the macOS username. `bootstrap.toml` is itself linked into `~/.config/mise`, and mise resolves relative `source` paths from the link, not from the repo. So `dotfiles.root` points at `home/`, and no entry names a `source`: each reads the same home-relative path under `home/`. The template and merged files (`.config/git/config`, `.config/local/git/allowed_signers`, `.claude/settings.json`) sit in `home/` too, and the `~/.config` and `~/.claude` link entries `exclude` them.
 
 Codespaces do not use mise. `script/setup-codespace` links a few files from `home/` (Neovim, tmux, git ignore, ctags), writes a git config with only your aliases and diff-so-fancy, and makes bash and zsh source `codespaces/shellrc`. Codespaces get no fish, Starship, or Claude Code files.
 
@@ -53,14 +53,14 @@ Linting jobs find their files with `git ls-files`, never hardcoded paths. Follow
 
 ## Git identity layout
 
-Git config is the one dotfile that **isn't** symlinked. VS Code Dev Containers copy `~/.config/git/config` verbatim and don't follow `[include]` ([vscode-remote-release#3331](https://github.com/microsoft/vscode-remote-release/issues/3331)). So mise renders `templates/git-config.tmpl` (`mode = "template"`) into one real file with aliases, colors, filters, and identity.
+Git config is the one dotfile that **isn't** symlinked. VS Code Dev Containers copy `~/.config/git/config` verbatim and don't follow `[include]` ([vscode-remote-release#3331](https://github.com/microsoft/vscode-remote-release/issues/3331)). So mise renders the template `home/.config/git/config` (`mode = "template"`) into one real file with aliases, colors, filters, and identity.
 
 ### Files
 
-- `templates/git-config.tmpl` — Tera template. `[user]` takes `{{ vars.git_email }}` and `{{ vars.git_signingkey }}`. It ends with `[include] path = ~/.config/git/config.darwin`. Avoid `{{`, `{%`, and `{#` elsewhere in it.
+- `home/.config/git/config` — Tera template, rendered (not linked) to `~/.config/git/config`. `[user]` takes `{{ vars.git_email }}` and `{{ vars.git_signingkey }}`. It ends with `[include] path = ~/.config/git/config.darwin`. Avoid `{{`, `{%`, and `{#` elsewhere in it.
 - `git_email` and `git_signingkey` — mise vars, asked for once per Mac and saved in `$MISE_STATE_DIR/vars.toml`, outside the repo. The signing key is an SSH public key; mise does not validate it.
 - `~/.config/git/config` — generated real file. Don't edit it; `mise dot apply` overwrites it.
-- `~/.config/local/git/allowed_signers` — rendered from `templates/allowed_signers.tmpl` so Git can verify its own SSH signatures.
+- `~/.config/local/git/allowed_signers` — rendered from `home/.config/local/git/allowed_signers` so Git can verify its own SSH signatures.
 - `home/.config/git/config.darwin` — linked and `[include]`d. Sets the `gh auth git-credential` helper (one credential to rotate, not a second one in the keychain) and 1Password's `op-ssh-sign`. Keep it separate from the template: Dev Containers copy the main file, and these Mac paths don't exist there.
 - `home/.ssh/config` — points `IdentityAgent` at 1Password. It includes `~/.ssh/config.d/*` before `Host *`; put per-host SSH config there (starter: `templates/ssh-config.example`), never in `home/`.
 - `~/.config/1Password/ssh/agent.toml` — optional per-host key selection (starter: `templates/1password-ssh-agent.toml.example`).
@@ -69,7 +69,7 @@ Git config is the one dotfile that **isn't** symlinked. VS Code Dev Containers c
 
 ### Edit flow
 
-- **Alias, color, or filter:** edit `templates/git-config.tmpl`, then `mise dot apply` on each Mac.
+- **Alias, color, or filter:** edit `home/.config/git/config`, then `mise dot apply` on each Mac.
 - **Email or signing key:** `mise vars git_email=...` or `mise vars git_signingkey=...`, then `mise dot apply`.
 - **Different 1Password key per Mac:** set it in that Mac's `agent.toml` and `git_signingkey`, and register the key with the Git host.
 
@@ -78,10 +78,10 @@ Git config is the one dotfile that **isn't** symlinked. VS Code Dev Containers c
 ### Folders
 
 - **`home/`** — macOS: fish, nvim, mise (including `conf.d/bootstrap.toml`), starship, tmux, fzf, htop, ctags, dircolors, gemrc, pryrc, rubocop, `git/ignore`, `git/config.darwin`, `.ssh/config`, scripts in `.bin/`, and `.claude/` (`CLAUDE.md`, output styles, skills, `statusline.sh`). `script/setup-codespace` links a few of these into Codespaces.
-- **`templates/`** — files mise renders or merges, never links: the git config, `allowed_signers`, the shared Claude settings, and `.example` starters.
+- **`templates/`** — `.example` starters to copy by hand.
 - **`codespaces/`** — `shellrc` (aliases and environment for bash and zsh) and `bin/gh-prepare`, which `shellrc` puts on PATH.
 
-`~/.claude/settings.json` is not linked, because Claude Code rewrites it. A `merge = true` edit entry owns only the keys in `templates/claude-settings.json` (output style, theme, model settings, plugins, marketplaces) and leaves every other key to each Mac. Objects deep-merge; arrays and other values are replaced. `statusLine` is shared and points at `~/.claude/statusline.sh`, so mise undoes Xirp's wrapper on each apply. Hooks are installed by per-Mac apps (Xirp, rex), so keep them out of the template. Removing a key from the template does not remove it from the file. A shared key changed in Claude Code's UI reverts on the next `mise dot apply`; put the change in the template instead. Work-only instructions go in untracked `~/.claude/rules/`.
+`~/.claude/settings.json` is not linked, because Claude Code rewrites it. A `merge = true` edit entry owns only the keys in `home/.claude/settings.json` (output style, theme, model settings, plugins, marketplaces) and leaves every other key to each Mac. Objects deep-merge; arrays and other values are replaced. `statusLine` is shared and points at `~/.claude/statusline.sh`, so mise undoes Xirp's wrapper on each apply. Hooks are installed by per-Mac apps (Xirp, rex), so keep them out of the template. Removing a key from the template does not remove it from the file. A shared key changed in Claude Code's UI reverts on the next `mise dot apply`; put the change in the template instead. Work-only instructions go in untracked `~/.claude/rules/`.
 
 ### macOS settings
 
@@ -132,7 +132,7 @@ Wrong tool version? Compare `mise which <tool>` with `type -a <tool>`. mise's `r
 
 ### Git / Tmux
 
-- **Git** aliases: `co` checkout, `cor` fzf checkout, `cs` signed commit, `up` pull --rebase, plus `br`/`cp`/`st`. All in `templates/git-config.tmpl`.
+- **Git** aliases: `co` checkout, `cor` fzf checkout, `cs` signed commit, `up` pull --rebase, plus `br`/`cp`/`st`. All in `home/.config/git/config`.
 - **Tmux**: prefix `Ctrl-f`, base index 1, vim copy-mode, Catppuccin Mocha, TPM plugins (`prefix + I`).
 
 ## Adding a file

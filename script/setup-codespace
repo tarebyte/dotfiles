@@ -32,7 +32,7 @@ link home/.ctags.d           .ctags.d
 GIT_KEYS='^(alias\.|core\.pager$|interactive\.difffilter$|color\.diff)'
 git_config="$HOME/.config/git/config"
 rm -f "$git_config"
-git config --file "$REPO_ROOT/templates/git-config.tmpl" --get-regexp "$GIT_KEYS" |
+git config --file "$REPO_ROOT/home/.config/git/config" --get-regexp "$GIT_KEYS" |
 	while read -r key value; do
 		git config --file "$git_config" "$key" "$value"
 	done
