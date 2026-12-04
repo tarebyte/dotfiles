@@ -859,8 +859,12 @@ test_codespace_links_and_git_config() {
 	|| { echo "existing nvim config was not moved aside"; exit 1; }
 
     local config="$home/.config/git/config" template="$REPO_ROOT/templates/git-config.tmpl"
-    [ "$(git config --file "$config" --list)" = "$(git config --file "$template" --get-regexp '^alias\.' | sed 's/ /=/')" ] \
-	|| { echo "git config should hold exactly the template's aliases"; git config --file "$config" --list; exit 1; }
+    [ "$(git config --file "$config" --list)" = "$(git config --file "$template" --get-regexp '^(alias\.|core\.pager$|interactive\.difffilter$|color\.diff)' | sed 's/ /=/')" ] \
+	|| { echo "git config should hold exactly the template's aliases and diff-so-fancy keys"; git config --file "$config" --list; exit 1; }
+    [[ $(git config --file "$config" --get core.pager) == *diff-so-fancy* ]] \
+	|| { echo "diff-so-fancy pager missing"; exit 1; }
+    git config --file "$config" --get alias.co >/dev/null \
+	|| { echo "aliases missing"; exit 1; }
 }
 
 test_codespace_rc_files_idempotent() {
