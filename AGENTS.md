@@ -1,153 +1,131 @@
 # AGENTS.md
 
-Personal dotfiles. On macOS, **mise** sets up the whole machine from `home/.config/mise/conf.d/bootstrap.toml`: Homebrew packages (through `brew bundle`), dotfile links, the rendered git config, macOS defaults, a LaunchAgent, the login shell, and tools. `home/` mirrors `$HOME`, and files use their real names (no `dot_` prefix). Everything else (`script/`, `templates/`, `codespaces/`, repo docs) sits outside `home/` and is never linked.
+Personal dotfiles for macOS and GitHub Codespaces.
 
-The repo must be cloned at `~/src/tarebyte/dotfiles`, the path in `dotfiles.root`; nothing depends on the macOS username. `bootstrap.toml` is itself linked into `~/.config/mise`, and mise resolves relative `source` paths from the link, not from the repo. So `dotfiles.root` points at the clone, and nothing names a `source`. One dotfile group, `[dotfile_groups.home]`, deploys `home/` into `~`. The template and merged files (`.config/git/config`, `.config/local/git/allowed_signers`, `.claude/settings.json`) sit in `home/` too, as `entries` of the group, which cuts them out of its links.
+- **macOS:** mise sets up the whole machine from `home/.config/mise/conf.d/bootstrap.toml`: Homebrew packages, dotfile links, the rendered git config, macOS defaults, a LaunchAgent, the login shell, and tools.
+- **Codespaces:** `script/setup` links a few files and installs CLI tools with mise. mise is never activated there.
 
-Codespaces use mise only to install CLI tools, and never activate it. `script/setup-codespace` links a few files from `home/` (Neovim, tmux, git ignore, ctags), writes a git config with only the template's aliases and diff-so-fancy, and makes bash and zsh source `codespaces/shellrc`. Codespaces get no fish, Starship, or Claude Code files.
+`home/` mirrors `$HOME` with real file names. Everything outside `home/` is never linked.
 
 ## Commands
 
-Run `mise run test` after any script edit, and `mise run lint` after editing fish or Lua. The tasks live in the repo-root `mise.toml` (not linked; `mise trust` it once per Mac), and CI runs the same ones.
+Run `mise run test` after editing a script, and `mise run lint` after editing fish or Lua. The tasks live in the repo-root `mise.toml`; run `mise trust` once per Mac. CI runs the same tasks.
 
 | Command | Purpose |
 |---------|---------|
-| `script/setup` | First-time entry point. In a Codespace it runs `setup-codespace` and `install-codespace-tools`, and writes the `gh csd` markers. On macOS it installs Homebrew and mise if missing, then runs `mise bootstrap --prompt-vars` with `MISE_CONFIG_DIR` pointed at the repo, because `~/.config/mise` is not linked yet. Other platforms exit with an error. |
-| `mise bootstrap` | macOS. Apply everything in `bootstrap.toml` and `config.toml`. Safe to re-run; it is also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer. |
-| `mise dot apply` | Apply only the dotfiles group: links, the git config, `allowed_signers`, and the shared Claude settings keys. Run it after adding a file to `home/` or editing a template. |
-| `mise bootstrap status` / `mise dot status` | Show what differs from the config. |
-| `brew bundle --global` | Install Homebrew packages after editing `home/.config/homebrew/Brewfile`; fish sets `HOMEBREW_BUNDLE_FILE_GLOBAL` to it (not `XDG_CONFIG_HOME`, which would move lazygit's config). `mise bootstrap` runs `brew bundle --file ~/.config/homebrew/Brewfile` in a `pre-user` hook, because fish has not set the variable on a first run. `brew bundle cleanup --global` previews removals of undeclared packages; `--force` removes them. |
+| `script/setup` | First run. In a Codespace it runs `setup-codespace`, then `install-codespace-tools`. On macOS it installs Homebrew and mise if missing, then runs `mise bootstrap --prompt-vars` with `MISE_CONFIG_DIR` pointed at the repo, because `~/.config/mise` is not linked yet. |
+| `mise bootstrap` | Apply everything. Safe to re-run, and also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer. |
+| `mise dot apply` | Apply only the dotfiles: links, the git config, `allowed_signers`, and the shared Claude Code settings. Run it after adding a file to `home/` or editing a template. |
+| `mise bootstrap status`, `mise dot status` | Show what differs from the config. |
+| `brew bundle --global` | Install packages after editing `home/.config/homebrew/Brewfile`. `brew bundle cleanup --global` previews removals; `--force` removes them. |
 | `mise vars prompt` | Ask for the per-Mac git email and signing key if they have no saved answer. |
-| `mise run test` | Runs `script/test`: `shellcheck -x` on every script under `script/` (found via `git ls-files`), then the Codespaces functional tests. |
-| `mise run lint` | `lint:fish` (`fish -n` on every tracked `.fish` file) and `lint:lua` (`stylua --check`). |
 
-Editing `~/.config/fish/config.fish` edits `home/.config/fish/config.fish` through its symlink, so `git diff` shows the change at once.
+Don't test bootstrap in a sandbox with its own `MISE_DATA_DIR` while the real `~/.local/share/mise/shims` is on PATH. A `--dry-run` there installed Go, and the `go:` tools looped through the real shim until the Mac ran out of processes. Use `mise dot apply` in a sandbox, or `mise bootstrap --dry-run` against the real config.
 
-The group walks `home/`, not `~`, so it never reads `~/Library`. A `[dotfiles]` entry targeting `"~"` would walk all of `$HOME` (about 30 seconds). The group's default mode, `symlink-each`, creates real directories and links each file, so runtime writes such as `fish_variables` land in `$HOME`, not in the repo. `manifest = "git"` deploys only files Git tracks, so `.gitignore` is the only ignore list. mise refuses to replace a real file that is in the way; move it aside or pass `--force`.
+## Dotfiles
 
-**Don't test bootstrap in a sandbox with a separate `MISE_DATA_DIR` while your real `~/.local/share/mise/shims` is on PATH.** A `--dry-run` there installed Go, and the `go:` tools looped through the real shim until the Mac ran out of processes. Use `mise dot apply` in a sandbox, or `mise bootstrap --dry-run` against the real config.
+- The repo must be cloned at `~/src/tarebyte/dotfiles`, the path in `dotfiles.root`. mise resolves relative paths from the link in `~/.config/mise`, so the path is absolute.
+- One group, `[dotfile_groups.home]`, links each file Git tracks in `home/` into `~` (`manifest = "git"`). Untracked files are never linked, so `.gitignore` is the only ignore list.
+- The group creates real directories and links each file, so runtime writes such as `fish_variables` land in `$HOME`, not in the repo.
+- Files that are rendered or merged, not linked, are `entries` of the group: the git config, `allowed_signers`, and `~/.claude/settings.json`.
+- mise refuses to replace a real file in the way. Move it aside or pass `--force`.
+- Editing a linked file in `~` edits the repo copy, so `git diff` shows it at once.
 
-### Scripts
+To add a file, put it in `home/` under its real name, `git add` it, and run `mise dot apply`. Mark executables with `git update-index --chmod=+x`. A file reaches Codespaces only if `script/setup-codespace` links it.
 
-Each script documents its own internals. Non-obvious points:
+To remove a file, `git rm` it and run `mise dot apply`. mise removes links whose source is gone, using its records in `$MISE_STATE_DIR/dotfiles/`; keep that directory.
 
-- In Codespaces `script/setup` touches `~/.local/state/gh-csd/setup-ready` after `setup-codespace` and `setup-complete` after `install-codespace-tools`. The `gh csd` extension watches both.
-- `script/setup-codespace` links whole directories with `ln -sfn` and moves a real file in the way to `<path>.backup.<timestamp>`. It appends one line to `~/.bashrc` and `~/.zshrc` that sets `$DOTFILES` and sources `codespaces/shellrc`; the line is added only once. `codespaces/shellrc` must stay valid in both bash and zsh. Per-Codespace overrides go in `~/.shellrc.local`.
-- `script/install-codespace-tools` installs mise to `~/.local/bin` and runs `mise install` with `MISE_GLOBAL_CONFIG_FILE=codespaces/mise.toml`, from `$HOME` so no project config applies. It links each binary in its `TOOLS` list into `~/.local/bin` and exits non-zero if one won't run; a tool added to `codespaces/mise.toml` must also go in `TOOLS`. **mise is never activated and has no shims on PATH**, so rbenv, the image's runtimes, and project `.tool-versions` files are untouched; keep language runtimes out of `codespaces/mise.toml`. Then it syncs plugins: headless `Lazy! sync`, a blocking nvim-treesitter `install()` of LazyVim's `ensure_installed` (which needs the `tree-sitter` CLI and a C compiler), and TPM. Plugin failures print a `⚠` line and do not fail the script, because plugins also install on first launch. Re-run the script to update tools and plugins.
-- `script/test` runs each test in its own `mktemp` sandbox with a stubbed `$HOME`; nothing touches the real system.
+### Claude Code settings
 
-### CI
+`~/.claude/settings.json` is merged, not linked, because Claude Code rewrites it. mise owns only the keys in `home/.claude/settings.json` and leaves every other key to each Mac. Objects deep-merge; arrays and other values are replaced.
 
-`.github/workflows/ci.yml`:
+- A shared key changed in Claude Code's UI reverts on the next `mise dot apply`. Change the template instead.
+- Removing a key from the template does not remove it from the file.
+- Keep hooks out of the template; per-Mac apps (Xirp, rex) install them. The shared `statusLine` undoes Xirp's wrapper on each apply.
+- Work-only instructions go in untracked `~/.claude/rules/`.
 
-- **`test`** — `mise run test`. The runner's preinstalled shellcheck is older than Homebrew's, so a local run is the stricter check.
-- **`fish`** — `mise run lint:fish` (`xargs -n1`, so one bad file fails the job).
-- **`lua`** — `mise run lint:lua`, with the stylua version taken from `home/.config/mise/config.toml` via `MISE_GLOBAL_CONFIG_FILE`; `MISE_TASK_RUN_AUTO_INSTALL=false` keeps `mise run` from installing the rest of that file. Moving that file requires updating CI. A new stylua major version may reformat files; run it locally and commit the reflow in the same change.
-- **`dotfiles`** — `mise dot apply` into a throwaway `HOME`, with test vars and a link standing in for the clone path. Any `WARN` line fails the job, because mise only warns when it ignores an entry or group.
-- **`codespace-tools`** — runs `setup-codespace` and `install-codespace-tools` on `ubuntu:24.04`, and fails on any `⚠` line in the installer's output.
+## Git identity
 
-The workflow sets `MISE_TRUSTED_CONFIG_PATHS` so mise runs the repo tasks. Lint tasks find their files with `git ls-files`, never hardcoded paths. Add a new validator as a `lint:*` task, add it to `lint`'s `depends`, and call it from CI. CI checks only the dotfiles part of `bootstrap.toml`; run `mise bootstrap --dry-run` on a Mac after editing the rest.
+The git config is rendered into a real file, not linked, because VS Code Dev Containers copy `~/.config/git/config` verbatim and skip `[include]` ([vscode-remote-release#3331](https://github.com/microsoft/vscode-remote-release/issues/3331)).
 
-`license-year.yml` is a separate scheduled workflow that bumps the year in `LICENSE`.
+- `home/.config/git/config` is a Tera template. `[user]` takes `{{ vars.git_email }}` and `{{ vars.git_signingkey }}`; keep `{{`, `{%`, and `{#` out of the rest of the file. Edit it, then run `mise dot apply`. Never edit `~/.config/git/config`.
+- `git_email` and `git_signingkey` are mise vars, saved per Mac in `$MISE_STATE_DIR/vars.toml`. Change one with `mise vars git_email=...`, then `mise dot apply`. The signing key is an SSH public key, and mise does not validate it.
+- `home/.config/local/git/allowed_signers` renders the same vars so Git can verify its own signatures.
+- `home/.config/git/config.darwin` is linked and `[include]`d. It sets the `gh auth git-credential` helper and 1Password's `op-ssh-sign`. Keep these Mac paths out of the template, because Dev Containers copy it.
+- `home/.ssh/config` points `IdentityAgent` at 1Password and includes `~/.ssh/config.d/*`. Per-host SSH config goes there, never in `home/`. Starters are in `templates/`.
 
-## Git identity layout
+In Codespaces, `script/setup-codespace` writes a git config with only the template's aliases, the diff-so-fancy pager, and `color.diff*`. The Codespace supplies identity, signing, and credentials.
 
-Git config is the one dotfile that **isn't** symlinked. VS Code Dev Containers copy `~/.config/git/config` verbatim and don't follow `[include]` ([vscode-remote-release#3331](https://github.com/microsoft/vscode-remote-release/issues/3331)). So mise renders the template `home/.config/git/config` (`mode = "template"`) into one real file with aliases, colors, filters, and identity.
+## Codespaces
 
-### Files
+- `script/setup` touches `~/.local/state/gh-csd/setup-ready` after `setup-codespace` and `setup-complete` after `install-codespace-tools`. The `gh csd` extension watches both.
+- `script/setup-codespace` adds one line to `~/.bashrc` and `~/.zshrc` that sources `codespaces/shellrc`. Keep `shellrc` valid in both bash and zsh. Per-Codespace overrides go in `~/.shellrc.local`.
+- `script/install-codespace-tools` installs `codespaces/mise.toml` and links each binary in its `TOOLS` list into `~/.local/bin`. Add a new tool to both. Keep language runtimes out, so rbenv, the image's runtimes, and project `.tool-versions` files stay in charge.
+- Plugin failures print a `⚠` line and do not fail the script, because plugins also install on first launch. CI fails on them.
+- The supported floor is Ubuntu 24.04, because tree-sitter's prebuilt CLI needs its glibc (2.39).
+- Codespaces get no fish, Starship, Homebrew, or Claude Code files, and no language servers, so `lsp.lua` attaches fewer servers there.
 
-- `home/.config/git/config` — Tera template, rendered (not linked) to `~/.config/git/config`. `[user]` takes `{{ vars.git_email }}` and `{{ vars.git_signingkey }}`. It ends with `[include] path = ~/.config/git/config.darwin`. Avoid `{{`, `{%`, and `{#` elsewhere in it.
-- `git_email` and `git_signingkey` — mise vars, asked for once per Mac and saved in `$MISE_STATE_DIR/vars.toml`, outside the repo. The signing key is an SSH public key; mise does not validate it.
-- `~/.config/git/config` — generated real file. Don't edit it; `mise dot apply` overwrites it.
-- `~/.config/local/git/allowed_signers` — rendered from `home/.config/local/git/allowed_signers` so Git can verify its own SSH signatures.
-- `home/.config/git/config.darwin` — linked and `[include]`d. Sets the `gh auth git-credential` helper (one credential to rotate, not a second one in the keychain) and 1Password's `op-ssh-sign`. Keep it separate from the template: Dev Containers copy the main file, and these Mac paths don't exist there.
-- `home/.ssh/config` — points `IdentityAgent` at 1Password. It includes `~/.ssh/config.d/*` before `Host *`; put per-host SSH config there (starter: `templates/ssh-config.example`), never in `home/`.
-- `~/.config/1Password/ssh/agent.toml` — optional per-host key selection (starter: `templates/1password-ssh-agent.toml.example`).
+Shell features usually need both `config.fish` and `codespaces/shellrc`. Per-host values go in Codespaces secrets, or on macOS in `~/.config/fish/local_env.fish`.
 
-**Codespaces:** `script/setup-codespace` writes `~/.config/git/config` with only the template's `[alias]` entries, `core.pager` and `interactive.diffFilter` for diff-so-fancy, and the `color.diff*` colors. The Codespace supplies identity (in `/etc/gitconfig`), signing, credentials, and every other setting. `~/.config/git/ignore` is still linked, because `gh-prepare` creates files it ignores.
+## CI
 
-### Edit flow
+`.github/workflows/ci.yml` runs `mise run test`, `lint:fish`, and `lint:lua`, plus two jobs:
 
-- **Alias, color, or filter:** edit `home/.config/git/config`, then `mise dot apply` on each Mac.
-- **Email or signing key:** `mise vars git_email=...` or `mise vars git_signingkey=...`, then `mise dot apply`.
-- **Different 1Password key per Mac:** set it in that Mac's `agent.toml` and `git_signingkey`, and register the key with the Git host.
+- **`dotfiles`** runs `mise dot apply` into a throwaway `HOME` and fails on any `WARN` line, because mise only warns when it ignores an entry or group.
+- **`codespace-tools`** runs both Codespaces scripts on `ubuntu:24.04`.
 
-## Architecture
+Notes:
 
-### Folders
+- The runner's shellcheck is older than Homebrew's, so a local `mise run test` is stricter.
+- The `lua` job reads the stylua version from `home/.config/mise/config.toml`. Moving that file requires a CI change. A new stylua major version may reformat files; commit the reflow in the same change.
+- To add a validator, add a `lint:*` task that finds files with `git ls-files`, add it to `lint`'s `depends`, and call it from CI.
+- CI checks only the dotfiles part of `bootstrap.toml`. Run `mise bootstrap --dry-run` on a Mac after editing the rest.
 
-- **`home/`** — macOS: fish, nvim, mise (including `conf.d/bootstrap.toml`), starship, tmux, fzf, htop, ctags, dircolors, gemrc, pryrc, rubocop, `git/ignore`, `git/config.darwin`, `.ssh/config`, scripts in `.bin/`, and `.claude/` (`CLAUDE.md`, output styles, skills, `statusline.sh`). `script/setup-codespace` links a few of these into Codespaces.
-- **`templates/`** — `.example` starters to copy by hand.
-- **`codespaces/`** — `shellrc` (aliases and environment for bash and zsh), `bin/gh-prepare`, which `shellrc` puts on PATH, and `mise.toml`, the CLI tools `install-codespace-tools` installs.
+## Tools: mise or Homebrew
 
-`~/.claude/settings.json` is not linked, because Claude Code rewrites it. A `merge = true` edit entry owns only the keys in `home/.claude/settings.json` (output style, theme, model settings, plugins, marketplaces) and leaves every other key to each Mac. Objects deep-merge; arrays and other values are replaced. `statusLine` is shared and points at `~/.claude/statusline.sh`, so mise undoes Xirp's wrapper on each apply. Hooks are installed by per-Mac apps (Xirp, rex), so keep them out of the template. Removing a key from the template does not remove it from the file. A shared key changed in Claude Code's UI reverts on the next `mise dot apply`; put the change in the template instead. Work-only instructions go in untracked `~/.claude/rules/`.
+Homebrew owns every package; mise does not install them, because Homebrew can't see casks that mise installs. The rule is "does Neovim invoke it?" If yes, declare it in `home/.config/mise/config.toml`, because Mason is disabled and a server missing from mise never attaches. Otherwise use the Brewfile.
 
-### macOS settings
+- **Per-Mac packages** sit in an `if mise_env.include?("personal")` block in the Brewfile. Each Mac picks its environment in untracked `~/.config/mise/miserc.local.toml`, written by `MISE_ENV=personal script/setup`. A Mac without it skips those packages, and `brew bundle cleanup --force` there would uninstall them.
+- **`HOMEBREW_BUNDLE_FILE_GLOBAL`** is set by fish. Setting `XDG_CONFIG_HOME` instead would move lazygit's config. `bootstrap.toml` passes `--file`, because fish has not run on a first setup.
+- **`ruby-lsp`** comes from a `postinstall` hook on `ruby`, because the `gem` backend's isolated `GEM_HOME` can't see `ruby-lsp-rails`. Reinstalling ruby with `--force` discards hand-installed gems.
+- **`tree-sitter`** breaks the rule: it comes from Homebrew (`tree-sitter` and `tree-sitter-cli`). If you move it to mise, delete both Brewfile lines in the same change.
+- **`harper`** is in both. The Brewfile's copy provides `harper-cli`.
+- **PATH order:** `config.fish` activates `~/.local/bin/mise` after the Homebrew block, so in fish a mise tool wins. In GUI apps and other shells the Homebrew copy wins. Debug with `mise which <tool>` and `type -a <tool>`. mise's `rust` puts `~/.cargo/bin` first, so a `cargo install`ed binary can shadow a mise pin.
 
-`bootstrap.toml` sets the Lock Screen hot corner, the screenshot folder, Caps Lock → Control (`[bootstrap.macos.launchd.agents]`, written as `dev.mise.keyboard-remapping`), and fish as the login shell. mise writes `defaults` values as written, with no `~` expansion, so the screenshot folder is set by the `pre-defaults` hook instead.
+## Neovim
 
-### Platforms
+LazyVim base in `home/.config/nvim/`, with language servers and formatters configured in `lua/plugins/lsp.lua` under `opts.servers`. The `ensure_installed` lists in LazyVim extras do nothing; declare those tools in mise.
 
-- **macOS** — fish + Starship + Homebrew + mise.
-- **Codespaces** — bash or zsh, depending on the image. No Homebrew, and mise only installs tools. `install-codespace-tools` provides a smaller tool set and no language servers, so `lsp.lua` attaches fewer servers there. **Supported floor: Ubuntu 24.04**; tree-sitter's prebuilt CLI needs its glibc (2.39).
+- Toggle extras with `:LazyExtras` and commit `lazyvim.json`.
+- `lazy-lock.json` is gitignored so mise never links it. Plugin versions are not pinned.
+- `dropbar.nvim` (`lua/plugins/ui.lua`) builds winbar breadcrumbs from `queries/<lang>/outline.scm`, copied from Zed. Add an outline query to give a language breadcrumbs.
 
-Shell-level features usually need both `config.fish` and `codespaces/shellrc`. Per-host values go in Codespaces secrets, or on macOS in `~/.config/fish/local_env.fish` (copy the tracked `.example`).
+These choices are intentional:
 
-Homebrew owns every package; mise does not install them, because mise-installed casks are invisible to Homebrew. Packages for only some Macs sit in an `if mise_env.include?("personal")` (or `"work"`) block in `home/.config/homebrew/Brewfile`. Each Mac selects its environment in an untracked `~/.config/mise/miserc.local.toml` (`env = ["personal"]`), which the Brewfile reads; `MISE_ENV=personal script/setup` writes it on a fresh Mac. A Mac without it skips those packages, and `brew bundle cleanup --force` there would uninstall them.
-
-### Neovim — LazyVim base + manual LSP
-
-Config lives in `home/.config/nvim/`. **Mason is disabled.** Language servers and formatters come from mise and are configured in `lua/plugins/lsp.lua` under `opts.servers`. The `ensure_installed` lists inside LazyVim extras do nothing, so declare any tool they want in mise.
-
-- Extras are toggled with `:LazyExtras` and saved in `lazyvim.json`; commit that file.
-- `lazy-lock.json` is gitignored on purpose (so mise never links it), so plugin versions are not pinned across machines.
-- Breadcrumbs in the winbar come from `dropbar.nvim` (`lua/plugins/ui.lua`), using a custom source that runs `queries/<lang>/outline.scm` (copied from Zed). Add an outline query to give a language breadcrumbs.
-
-Conventions (intentional — don't "fix"):
 - Leader is `,`, set in `lua/config/options.lua` because LazyVim's options would override an earlier value.
-- Absolute line numbers, `cmdheight = 0`.
-- Theme: Catppuccin, Mocha in dark mode and Latte in light mode. tmux follows the terminal's appearance through `client-dark-theme` and `client-light-theme` hooks.
-- File explorer: vim-dirvish; neo-tree, bufferline, and friendly-snippets are disabled in `lua/plugins/disabled.lua`.
-- Surround: vim-surround, not mini.surround.
-- `harper_ls` and `setlocal spell` share `spell/en.utf-8.add`. Add words in one place.
+- Absolute line numbers and `cmdheight = 0`.
+- Catppuccin: Mocha in dark mode, Latte in light mode.
+- vim-dirvish as the file explorer. neo-tree, bufferline, friendly-snippets, and Mason are disabled in `lua/plugins/disabled.lua`.
+- vim-surround, not mini.surround.
+- `harper_ls` and `setlocal spell` share `spell/en.utf-8.add`.
 - Formatting is LazyVim's default `conform.nvim` setup.
 
-### Fish
+## Fish
 
-`home/.config/fish/`: `config.fish` and `functions/` (one function per file, named after it). `conf.d/` is not tracked.
+`home/.config/fish/` holds `config.fish` and `functions/`, one function per file. `conf.d/` is not tracked.
 
-- There is no fisher. The only plugin, fzf.fish, is cloned by `[bootstrap.repos]` to `~/.local/share/fzf.fish` at a pinned tag, and `config.fish` adds it to `fish_function_path` and sources its `conf.d`. To update it, bump `ref` and run `mise bootstrap repos apply`.
+- There is no fisher. `[bootstrap.repos]` clones fzf.fish to `~/.local/share/fzf.fish` at a pinned tag, and `config.fish` loads it. To update, bump `ref` and run `mise bootstrap repos apply`.
+- Keep the hand-written Homebrew block in `config.fish`. `eval (brew shellenv)` would add a subprocess to every shell start.
+- `refresh_github_token` runs `gh auth token` with `GH_TOKEN` and `GITHUB_TOKEN` unset. Some tools inject a narrow token that would hide the keyring token, which has `read:packages`.
 
-- `refresh_github_token` calls `env -u GH_TOKEN -u GITHUB_TOKEN gh auth token`. Some tools inject a narrow `GH_TOKEN` that would otherwise hide the keyring token, which has `read:packages`.
-- **Don't replace the hand-written Homebrew env block in `config.fish` with `eval (brew shellenv)`.** It avoids a subprocess on every shell start.
+## tmux
 
-### Tool provisioning (mise vs Homebrew)
+Prefix `Ctrl-f`, base index 1, vi copy mode, TPM plugins. Catppuccin follows the terminal's appearance through the `client-dark-theme` and `client-light-theme` hooks. On macOS, `[bootstrap.repos]` clones TPM and a `post-tools` hook installs missing tmux and Neovim plugins. Updates stay manual: `prefix + U` and `:Lazy sync`.
 
-The rule is **"does Neovim invoke it?"** If yes, declare it in `home/.config/mise/config.toml`; otherwise Homebrew (the Brewfile) is fine. Without Mason, a server missing from mise never attaches. Example: `lua-language-server` is in mise only; `shellcheck`, used only by `script/test`, is in Homebrew only.
+## macOS settings
 
-- **`ruby-lsp`** is installed by a `postinstall` hook on `ruby`, not the `gem` backend, whose isolated `GEM_HOME` can't see `ruby-lsp-rails`. The hook runs only when ruby is installed, and `--force` reinstalling ruby discards hand-installed gems.
-- **`tree-sitter` breaks the rule.** On macOS it comes from Homebrew (`tree-sitter`, `tree-sitter-cli` in the Brewfile). If you move it to mise, delete both lines in the same change, so only one copy is installed.
-- `config.fish` activates `~/.local/bin/mise` by its exact path, after the Homebrew block, so in fish a mise tool comes before a brew copy on PATH. Where mise is not activated (GUI apps, other shells), the brew copy wins. `harper` is in both: the Brewfile's copy provides `harper-cli`.
-
-Wrong tool version? Compare `mise which <tool>` with `type -a <tool>`. mise's `rust` puts `~/.cargo/bin` first, so a `cargo install`ed binary can shadow a mise pin, even through `mise exec`.
-
-### Git / Tmux
-
-- **Git** aliases: `co` checkout, `cor` fzf checkout, `cs` signed commit, `up` pull --rebase, plus `br`/`cp`/`st`. All in `home/.config/git/config`.
-- **Tmux**: prefix `Ctrl-f`, base index 1, vim copy-mode, Catppuccin Mocha, TPM plugins. On macOS, `[bootstrap.repos]` clones TPM and a `post-tools` hook installs missing tmux and Neovim plugins; updates stay manual (`prefix + U`, `:Lazy sync`).
-
-## Adding a file
-
-1. Put it in `home/`. A file in `home/` reaches Codespaces only if `script/setup-codespace` links it. A file that must be rendered or merged, not linked, also needs an entry under `[dotfile_groups.home.entries]`.
-2. Use the real filename. Mark executables with `git update-index --chmod=+x path`.
-3. `git add` it, because mise links only files Git tracks, then run `mise dot apply`.
-
-To track a file a tool wrote at runtime, move it into `home/`, `git add` it, and run `mise dot apply`. Git config is the exception: edit the template.
-
-## Removing a file
-
-`git rm` it and run `mise dot apply`. mise records the links it made in `$MISE_STATE_DIR/dotfiles/` and removes a link whose source is gone. Keep that directory.
+`bootstrap.toml` sets the Lock Screen hot corner, Caps Lock → Control (a LaunchAgent named `dev.mise.keyboard-remapping`), and fish as the login shell. The screenshot folder is set by the `pre-defaults` hook, because mise writes `defaults` values without `~` expansion.
 
 ## Dev focus
 
-Ruby/Rails first (Sorbet, ruby-lsp, RuboCop, vim-rails, pry), then Go, Lua, Node, and Rust. All their tools come from mise.
+Ruby and Rails first (Sorbet, ruby-lsp, RuboCop, vim-rails, pry), then Go, Lua, Node, and Rust. Their tools come from mise.

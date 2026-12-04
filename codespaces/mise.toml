@@ -1,7 +1,7 @@
-# CLI tools for Codespaces. script/install-codespace-tools installs them with
-# mise and links each binary into ~/.local/bin; add new ones to its TOOLS list. mise is never activated, so it
-# leaves rbenv, the image's runtimes, and project .tool-versions files alone.
-# Keep language runtimes out of this file for the same reason.
+# CLI tools for Codespaces. script/install-codespace-tools installs them and
+# links each binary into ~/.local/bin; add a new tool to its TOOLS list too.
+# mise is never activated, so it leaves rbenv, the image's runtimes, and
+# project .tool-versions files alone. Keep language runtimes out of this file.
 #
 # Ubuntu 24.04 (glibc 2.39) is the floor. Pick musl builds where a glibc build
 # needs a newer glibc.

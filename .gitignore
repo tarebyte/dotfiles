@@ -8,11 +8,10 @@ home/.config/fish/fish_variables
 home/.config/fish/conf.d/
 home/.config/fish/completions/
 
-# Machine-local env (secrets, per-host overrides). Only the tracked
-# .example template belongs in the repo — never a real copy.
+# Machine-local env with secrets. Only the .example is tracked.
 home/.config/fish/local_env.fish
 
-# fzf's own state (history, etc.) — config is the only tracked file.
+# fzf state. Only config is tracked.
 home/.config/fzf/history
 home/.config/fzf/tmp/
 

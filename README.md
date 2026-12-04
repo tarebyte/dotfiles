@@ -15,43 +15,42 @@ My macOS and GitHub Codespaces dotfiles. On macOS they are managed with [mise](h
 - Fish, Starship, and tmux
 - Neovim with LazyVim
 - Git configuration and aliases
-- Language runtimes and editor tooling through mise
-- Homebrew applications and command-line tools, from a Brewfile
-- macOS preferences, including Caps Lock mapped to Control and a bottom-right
-  hot corner that locks the screen, with screenshots saved to `~/Pictures/Screenshots`
-- Bash/Zsh configuration and bootstrap tooling for [GitHub Codespaces](https://docs.github.com/en/codespaces/customizing-your-codespace/personalizing-codespaces-for-your-account#dotfiles)
+- Language runtimes and editor tools from mise
+- Apps and command-line tools from a Homebrew Brewfile
+- macOS preferences: Caps Lock as Control, a bottom-right hot corner that
+  locks the screen, and screenshots saved to `~/Pictures/Screenshots`
+- Bash and Zsh configuration for [GitHub Codespaces](https://docs.github.com/en/codespaces/customizing-your-codespace/personalizing-codespaces-for-your-account#dotfiles)
 
 ## Installation
 
 ### Requirements
 
 - macOS on Apple Silicon, or a GitHub Codespace on Ubuntu 24.04 or later
-- Git (on macOS, the Xcode Command Line Tools)
+- Git, from the Xcode Command Line Tools on macOS
 
 ### macOS
 
-This is a personal setup. It makes fish the login shell, maps Caps Lock to Control, sets a hot corner, and installs the apps in the Brewfile. If you are not me, fork the repository and read `home/.config/homebrew/Brewfile` and `home/.config/mise/conf.d/bootstrap.toml` before running it.
+This setup is personal. It makes fish the login shell, changes macOS preferences, and installs every app in the Brewfile. If you are not me, fork the repository and read `home/.config/homebrew/Brewfile` and `home/.config/mise/conf.d/bootstrap.toml` first.
 
 ```sh
 git clone https://github.com/tarebyte/dotfiles ~/src/tarebyte/dotfiles && cd ~/src/tarebyte/dotfiles && MISE_ENV=personal ./script/setup
 ```
 
-Use `MISE_ENV=work` on a work Mac. The value selects the Mac-specific packages in the Brewfile and is saved to `~/.config/mise/miserc.local.toml`. The Brewfile has only a `personal` block so far; add a `work` block for work-only packages.
+The first run installs Homebrew and mise, then asks for the email and SSH signing public key that Git uses.
 
-Keep that clone path; `dotfiles.root` in the mise config expects it. In a fork, clone wherever you like and change `root` under `[settings.dotfiles]` in `bootstrap.toml` to match. Also change the clone path that the `dotfiles` job in `.github/workflows/ci.yml` links. The first run installs Homebrew and mise, then prompts for the email and SSH signing public key used by Git.
+- `MISE_ENV` selects the Brewfile's per-Mac packages. Use `work` on a work Mac. The value is saved to `~/.config/mise/miserc.local.toml`.
+- The clone path must stay `~/src/tarebyte/dotfiles`. In a fork, change `root` under `[settings.dotfiles]` in `bootstrap.toml` and the path the `dotfiles` job links in `.github/workflows/ci.yml`.
 
 ### Codespaces
 
-Select this repository as your [dotfiles repository](https://docs.github.com/en/codespaces/customizing-your-codespace/personalizing-codespaces-for-your-account#dotfiles). Codespaces run `script/setup`, which installs the command-line tools with mise, links a few configs, and syncs Neovim and tmux plugins. Codespaces use the identity provided by the environment.
+Select this repository as your [dotfiles repository](https://docs.github.com/en/codespaces/customizing-your-codespace/personalizing-codespaces-for-your-account#dotfiles). Codespaces run `script/setup`, which links a few configs, installs command-line tools with mise, and installs Neovim and tmux plugins. The Codespace provides the Git identity.
 
 ## Usage
 
-Re-run `mise bootstrap` at any time to apply changes or repair the installation.
-
 | Command | Purpose |
 |---|---|
-| `mise bootstrap` | Install or refresh everything: packages, dotfiles, macOS preferences, and tools. |
-| `mise dot apply` | Refresh only the dotfiles and the generated files: the Git config, `allowed_signers`, and the shared Claude Code settings. |
+| `mise bootstrap` | Install or repair everything: packages, dotfiles, macOS preferences, and tools. |
+| `mise dot apply` | Apply only the dotfiles and generated files: the Git config, `allowed_signers`, and the shared Claude Code settings. |
 | `mise bootstrap status` | Show what differs from the config. |
 | `brew bundle --global` | Install the packages in the Brewfile. |
 | `brew bundle cleanup --global` | List installed packages that the Brewfile does not declare. |
@@ -59,27 +58,24 @@ Re-run `mise bootstrap` at any time to apply changes or repair the installation.
 | `mise run test` | Run shell checks and functional tests. |
 | `mise run lint` | Check fish syntax and Lua formatting. |
 
-The `mise run` tasks are defined in the repository's `mise.toml`. Run `mise trust` in the repository once on each Mac before using them.
+Run `mise trust` in the repository once on each Mac before you use `mise run`.
 
 ### Customizing
 
-- Edit `home/.config/git/config`, then run `mise dot apply`.
-- Per-host Git email and SSH signing public key are mise vars; change one with
-  `mise vars git_email=...`, then run `mise dot apply`.
-- 1Password SSH key selection is also per-host. If a key is outside a default
-  vault, copy `templates/1password-ssh-agent.toml.example` to
-  `~/.config/1Password/ssh/agent.toml` and select that machine's item and vault.
-- Put machine-local Fish environment variables in `~/.config/fish/local_env.fish`.
-  Copy `home/.config/fish/local_env.fish.example` to start.
-- Add macOS files under `home/`, `git add` them, then run `mise dot apply`.
-  mise links only files Git tracks. Shared configs stay in `home/`; link them
-  for Codespaces in `script/setup-codespace`. Codespaces-only files go in
-  `codespaces/`.
-- Add Homebrew packages to `home/.config/homebrew/Brewfile`. Packages for one
-  kind of Mac go in an environment block, such as `personal`.
-- Machine setup (links, preferences, hooks) lives in
-  `home/.config/mise/conf.d/bootstrap.toml`.
-- Codespaces command-line tools live in `codespaces/mise.toml`.
+| To change | Edit | Then run |
+|---|---|---|
+| Git config | `home/.config/git/config` | `mise dot apply` |
+| Git email or signing key | `mise vars git_email=...` or `mise vars git_signingkey=...` | `mise dot apply` |
+| A dotfile | the file under `home/`; `git add` a new one, because mise links only tracked files | `mise dot apply` |
+| Homebrew packages | `home/.config/homebrew/Brewfile`; per-Mac packages go in an environment block such as `personal` | `brew bundle --global` |
+| Machine setup: links, preferences, and hooks | `home/.config/mise/conf.d/bootstrap.toml` | `mise bootstrap` |
+| Codespaces tools | `codespaces/mise.toml` | `script/install-codespace-tools` |
+| Codespaces links | `script/setup-codespace` | `script/setup-codespace` |
+
+Per-Mac files stay out of the repository:
+
+- `~/.config/fish/local_env.fish` holds Fish environment variables. Copy `home/.config/fish/local_env.fish.example` to start.
+- `~/.config/1Password/ssh/agent.toml` selects SSH keys outside 1Password's default vaults. Copy `templates/1password-ssh-agent.toml.example` to start.
 
 Implementation details and contributor guidance are in [AGENTS.md](AGENTS.md).
 

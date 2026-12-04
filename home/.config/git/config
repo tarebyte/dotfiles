@@ -1,12 +1,11 @@
 # vim:ft=gitconfig
 #
-# Git config template. mise renders it to ~/.config/git/config as a real file
-# (not a symlink) so VS Code devcontainers, which copy the main config file
-# verbatim but do NOT follow [include] directives, see the full config
-# including identity, aliases, and colors. Identity comes from mise vars.
+# Git config template. mise renders it to ~/.config/git/config as a real file,
+# because VS Code Dev Containers copy that file and skip [include]. Identity
+# comes from mise vars.
 #
-# Edit this template, then run `mise dot apply` to propagate the change.
-# Do NOT edit ~/.config/git/config directly; mise overwrites it.
+# Edit this template, then run `mise dot apply`. mise overwrites
+# ~/.config/git/config.
 
 [alias]
 	br  = branch

@@ -3,10 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-# Cancel any in-progress run on the same ref when a new commit lands.
-# Groups by workflow + ref so main and each PR branch have independent
-# queues — a new push to PR #42 cancels the old PR #42 run but leaves
-# a concurrent main run alone.
+# A new push cancels the in-progress run on the same ref only.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

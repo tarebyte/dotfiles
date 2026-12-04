@@ -7,16 +7,13 @@
 # override the tracked defaults, and PATH additions land ahead of ~/.bin and
 # ~/.local/bin.
 #
-# The copy is per-machine and deliberately untracked — `local_env.fish` is
-# listed in the repo's .gitignore so one written inside home/ can't
-# be committed by accident. Keep real secrets here or in a keychain, never in
-# a tracked file.
+# The copy is per-machine and gitignored. Keep real secrets here or in a
+# keychain, never in a tracked file.
 #
 # Everything below is commented out; uncomment only what a given host needs.
 
-# GITHUB_TOKEN is normally fetched from 1Password on demand — see the
-# `github_token` / `set_github_token` functions. Setting it here is only
-# worth doing on a host without the 1Password CLI.
+# GITHUB_TOKEN normally comes from the gh keyring through the `github_token`
+# and `set_github_token` functions. Set it here only on a host without gh.
 # set -gx GITHUB_TOKEN ghp_replace_me
 
 # Host-specific network or registry settings.

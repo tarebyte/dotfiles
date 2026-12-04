@@ -2,16 +2,12 @@
 #
 # script/test
 #
-# Runs shellcheck on every script, then functional tests for the Codespaces
-# setup: setup-codespace (config links, git config, and shell rc lines). Each
-# test runs inside its own mktemp sandbox with a stubbed $HOME; nothing touches the real system. The macOS
-# setup is mise config; check it with `mise bootstrap --dry-run`.
+# Runs shellcheck on every script, then tests setup-codespace and
+# codespaces/shellrc. Each test runs in its own mktemp sandbox with a stubbed
+# $HOME. The macOS setup is mise config; check it with `mise bootstrap --dry-run`.
 #
-# The runner does NOT use `set -e` globally so that a failing assertion
-# in one test reports and continues instead of aborting the whole suite.
-# Individual test functions set `set -e` locally so a bare `[ ... ]` or
-# command failure aborts just that test with a nonzero exit code, which
-# run_test translates into a FAIL.
+# No global `set -e`, so one failing test does not stop the rest. Each test
+# sets `set -e` itself, so its first failed command marks it FAIL.
 
 set -uo pipefail
 

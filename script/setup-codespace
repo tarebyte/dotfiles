@@ -2,10 +2,10 @@
 #
 # script/setup-codespace
 #
-# Configure a Codespace without stow: link the few configs that Neovim, tmux,
-# git, and ctags read, write a git config with your aliases and diff-so-fancy, and make
-# bash and zsh source codespaces/shellrc. script/install-codespace-tools installs
-# tools and plugins; script/setup runs both. Safe to re-run.
+# Configure a Codespace: link the Neovim, tmux, git ignore, and ctags configs,
+# write a git config with the aliases and diff-so-fancy, and make bash and zsh
+# source codespaces/shellrc. script/setup runs this, then
+# script/install-codespace-tools. Safe to re-run.
 
 set -euo pipefail
 
