@@ -1,118 +1,31 @@
 {
-  "model": "opus",
-  "hooks": {
-    "Notification": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/tarebyte/.config/iterm2/cc-status"
-          }
-        ]
-      }
-    ],
-    "PermissionRequest": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/tarebyte/.config/iterm2/cc-status"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/tarebyte/.config/iterm2/cc-status"
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/tarebyte/.config/iterm2/cc-status"
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/tarebyte/.config/iterm2/cc-status"
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/tarebyte/.config/iterm2/cc-status"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/tarebyte/.config/iterm2/cc-status"
-          }
-        ]
-      }
-    ],
-    "StopFailure": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/tarebyte/.config/iterm2/cc-status"
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/tarebyte/.config/iterm2/cc-status"
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/tarebyte/.config/iterm2/cc-status"
-          }
-        ]
-      }
-    ]
+  "outputStyle": "Plain",
+  "theme": "dark-ansi",
+  "tui": "fullscreen",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium",
+      "autoCompactWindow": "auto"
+    }
   },
-  "statusLine": {
-    "type": "command",
-    "command": "~/.claude/statusline.sh",
-    "padding": 0
+  "promptSuggestionEnabled": false,
+  "awaySummaryEnabled": false,
+  "idleCompaction": false,
+  "skipWorkflowUsageWarning": true,
+  "env": {
+    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1"
   },
   "enabledPlugins": {
     "example-skills@anthropic-agent-skills": false,
     "lua-lsp@claude-plugins-official": true,
     "ponytail@ponytail": true,
+    "swift-lsp@claude-plugins-official": true,
     "gopls-lsp@claude-plugins-official": true,
-    "ruby-lsp@claude-plugins-official": true
+    "ruby-lsp@claude-plugins-official": true,
+    "code-simplifier@claude-plugins-official": true,
+    "claude-md-management@claude-plugins-official": true,
+    "code-review@claude-plugins-official": true,
+    "mattpocock-skills@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "anthropic-agent-skills": {
@@ -126,18 +39,19 @@
         "source": "github",
         "repo": "DietrichGebert/ponytail"
       }
+    },
+    "agent-tools": {
+      "source": {
+        "source": "github",
+        "repo": "vale-cli/agent-tools"
+      }
     }
   },
-  "outputStyle": "Plain",
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "medium"
+  "pluginConfigs": {
+    "vale@agent-tools": {
+      "options": {
+        "level": "error"
+      }
     }
-  },
-  "promptSuggestionEnabled": false,
-  "awaySummaryEnabled": false,
-  "attribution": {
-    "pr": ""
-  },
-  "theme": "dark-ansi"
+  }
 }

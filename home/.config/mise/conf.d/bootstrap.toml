@@ -34,8 +34,11 @@ required = "Run `mise vars prompt` to set git_signingkey"
 # A real file, not a symlink: Dev Containers copy it verbatim and skip [include].
 "~/.config/git/config" = { source = "~/src/tarebyte/dotfiles/templates/git-config.tmpl", mode = "template" }
 "~/.config/local/git/allowed_signers" = { source = "~/src/tarebyte/dotfiles/templates/allowed_signers.tmpl", mode = "template" }
-# Claude Code writes machine-specific settings here, so seed it once.
-"~/.claude/settings.json" = { source = "~/src/tarebyte/dotfiles/templates/claude-settings.json", mode = "copy", create_if_missing = true }
+# Claude Code rewrites this file, so mise owns only the keys in the template
+# (deep-merged; arrays are replaced) and leaves the rest to each Mac. Hooks and
+# statusLine stay per-Mac. Removing a key from the template does not remove it
+# from the file.
+"~/.claude/settings.json/shared" = { source = "~/src/tarebyte/dotfiles/templates/claude-settings.json", merge = true }
 
 # fzf.fish, loaded by config.fish. Bump ref to update it.
 [bootstrap.repos]

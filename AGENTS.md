@@ -14,7 +14,7 @@ Run `script/test` after any script edit.
 |---------|---------|
 | `script/setup` | First-time entry point. In a Codespace it runs `setup-codespace`, `install-codespace-tools`, and `sync-codespace-plugins`. On macOS it installs Homebrew and mise if missing, then runs `mise bootstrap --prompt-vars` with `MISE_CONFIG_DIR` pointed at the repo, because `~/.config/mise` is not linked yet. Other platforms exit with an error. |
 | `mise bootstrap` | macOS. Apply everything in `bootstrap.toml` and `config.toml`. Safe to re-run; it is also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer. |
-| `mise dot apply` | Apply only `[dotfiles]`: links, the git config, `allowed_signers`, and the Claude settings seed. Run it after adding a file to `home/` or editing a template. |
+| `mise dot apply` | Apply only `[dotfiles]`: links, the git config, `allowed_signers`, and the shared Claude settings keys. Run it after adding a file to `home/` or editing a template. |
 | `mise bootstrap status` / `mise dot status` | Show what differs from the config. |
 | `mise bootstrap packages apply` | Install Homebrew packages after editing `[bootstrap.packages]`. |
 | `mise vars prompt` | Ask for the per-Mac git email and signing key if they have no saved answer. |
@@ -78,10 +78,10 @@ Git config is the one dotfile that **isn't** symlinked. VS Code Dev Containers c
 ### Folders
 
 - **`home/`** — macOS: fish, nvim, mise (including `conf.d/bootstrap.toml`), starship, tmux, fzf, htop, ctags, dircolors, gemrc, pryrc, rubocop, `git/ignore`, `git/config.darwin`, `.ssh/config`, scripts in `.bin/`, and `.claude/` (`CLAUDE.md`, output styles, skills, `statusline.sh`). `script/setup-codespace` links a few of these into Codespaces.
-- **`templates/`** — files mise renders or copies, never links: the git config, `allowed_signers`, the Claude settings seed, and `.example` starters.
+- **`templates/`** — files mise renders or merges, never links: the git config, `allowed_signers`, the shared Claude settings, and `.example` starters.
 - **`codespaces/`** — `shellrc` (aliases and environment for bash and zsh) and `bin/gh-prepare`, which `shellrc` puts on PATH.
 
-`~/.claude/settings.json` is not linked. mise copies `templates/claude-settings.json` there only when the file is missing (`create_if_missing`), because Claude Code writes machine-specific settings to it. Change shared keys (hooks, `statusLine`, `attribution`) in the template and by hand on each Mac. Work-only instructions go in untracked `~/.claude/rules/`.
+`~/.claude/settings.json` is not linked, because Claude Code rewrites it. A `merge = true` edit entry owns only the keys in `templates/claude-settings.json` (output style, theme, model settings, plugins, marketplaces) and leaves every other key to each Mac. Objects deep-merge; arrays and other values are replaced. Hooks and `statusLine` point at per-Mac apps, so keep them out of the template. Removing a key from the template does not remove it from the file. A shared key changed in Claude Code's UI reverts on the next `mise dot apply`; put the change in the template instead. Work-only instructions go in untracked `~/.claude/rules/`.
 
 ### macOS settings
 
