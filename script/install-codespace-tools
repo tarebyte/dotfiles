@@ -25,9 +25,10 @@ cd "$HOME"
 "$MISE" install
 
 # Link every executable in each tool's bin directory. Some directories also
-# hold docs and licenses, so skip files that are not executable.
+# hold docs and licenses, so skip files that are not executable. -H follows
+# a bin path that is itself a link, such as installs/tree-sitter/latest.
 "$MISE" bin-paths | while read -r dir; do
-  find "$dir" -maxdepth 1 \( -type f -o -type l \) -perm -u+x -exec ln -sf {} "$LOCAL_BIN/" \;
+  find -H "$dir" -maxdepth 1 \( -type f -o -type l \) -perm -u+x -exec ln -sf {} "$LOCAL_BIN/" \;
 done
 nvim --version >/dev/null
 
@@ -46,6 +47,9 @@ nvim_headless "$ts_install" || nvim_headless "$ts_install" ||
 echo "==> Installing tmux plugins..."
 # On macOS, [bootstrap.repos] and a post-tools hook in bootstrap.toml do this.
 export TMUX_PLUGIN_MANAGER_PATH="$HOME/.tmux/plugins/"
-[ -d "$HOME/.tmux/plugins/tpm" ] ||
-  git clone --depth 1 https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
-"$HOME/.tmux/plugins/tpm/bin/install_plugins" || echo "  ⚠ tmux plugin install reported errors"
+if [ -d "$HOME/.tmux/plugins/tpm" ] ||
+  git clone --depth 1 https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"; then
+  "$HOME/.tmux/plugins/tpm/bin/install_plugins" || echo "  ⚠ tmux plugin install reported errors"
+else
+  echo "  ⚠ TPM clone failed"
+fi
