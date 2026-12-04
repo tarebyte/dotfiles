@@ -1,0 +1,18 @@
+# Repo tasks. CI runs the same ones. Tools come from the environment: stylua
+# from home/.config/mise/config.toml, fish and shellcheck from Homebrew.
+
+[tasks.test]
+description = "shellcheck and the Codespaces tests"
+run = "script/test"
+
+[tasks."lint:fish"]
+description = "fish -n on every tracked .fish file"
+run = "git ls-files -z '*.fish' | xargs -0 -r -n1 fish -n"
+
+[tasks."lint:lua"]
+description = "stylua --check on the directory holding stylua.toml"
+run = 'stylua --check "$(dirname "$(git ls-files "*stylua.toml" | head -1)")"'
+
+[tasks.lint]
+description = "All lint checks"
+depends = ["lint:fish", "lint:lua"]
