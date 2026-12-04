@@ -2,12 +2,11 @@
 #
 # macOS machine setup: `mise bootstrap` applies all of it, and
 # `mise dot apply` applies only [dotfiles]. Codespaces never read this file.
-# The repo must live at ~/src/tarebyte/dotfiles. mise resolves relative
-# sources from the link in ~/.config/mise, not from the repo, so no entry
-# names a source: each one reads the same home-relative path under root.
 
 [settings.dotfiles]
-# Every [dotfiles] entry reads its file from the same home-relative path in here.
+# The one place that names the clone path. Every [dotfiles] entry reads its
+# file from the same home-relative path in here. It is absolute because mise
+# resolves relative paths from the link in ~/.config/mise, not from the repo.
 root = "~/src/tarebyte/dotfiles/home"
 
 # Per-Mac Git identity, asked for once and kept in $MISE_STATE_DIR/vars.toml.

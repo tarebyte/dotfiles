@@ -30,11 +30,6 @@ if [ "$(uname -s)" != Darwin ]; then
 	exit 1
 fi
 
-if [ "$REPO" != "$HOME/src/tarebyte/dotfiles" ]; then
-	echo "Clone this repo to ~/src/tarebyte/dotfiles; the mise config links from there" >&2
-	exit 1
-fi
-
 # The mise docs do not say that bootstrap installs Homebrew, so do it here.
 if [ ! -x /opt/homebrew/bin/brew ]; then
 	/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
