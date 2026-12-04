@@ -85,7 +85,7 @@ Notes:
 
 mise owns language runtimes, every tool Neovim invokes, and tools Homebrew does not have (`aspire`, `npm:cf`). Declare those in `home/.config/mise/config.toml`; Mason is disabled, so a server missing from mise never attaches. Everything else goes in the Brewfile, because Homebrew can't see packages that mise installs.
 
-- **Per-Mac packages** sit in an `if mise_env.include?("personal")` block in the Brewfile. Each Mac picks its environment in untracked `~/.config/mise/miserc.local.toml`, written by `MISE_ENV=personal script/setup`. A Mac without it skips those packages, and `brew bundle cleanup --force` there would uninstall them.
+- **Per-Mac packages** sit in an `if brew_env == "personal"` block in the Brewfile. Each Mac names its environment in untracked `~/.config/homebrew/env`, written by `BREW_ENV=personal script/setup`. A Mac without it skips those packages, and `brew bundle cleanup --force` there would uninstall them.
 - **`HOMEBREW_BUNDLE_FILE_GLOBAL`** is set by fish. Setting `XDG_CONFIG_HOME` instead would move lazygit's config. `bootstrap.toml` passes `--file`, because fish has not run on a first setup.
 - **`ruby-lsp`** comes from a `postinstall` hook on `ruby`, because the `gem` backend's isolated `GEM_HOME` can't see `ruby-lsp-rails`. Reinstalling ruby with `--force` discards hand-installed gems.
 - **PATH order:** `config.fish` activates `~/.local/bin/mise` after the Homebrew block, so in fish a mise tool wins. In GUI apps and other shells the Homebrew copy wins. Debug with `mise which <tool>` and `type -a <tool>`. mise's `rust` puts `~/.cargo/bin` first, so a `cargo install`ed binary can shadow a mise pin.

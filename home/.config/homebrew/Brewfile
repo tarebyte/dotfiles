@@ -2,10 +2,9 @@
 # runs `brew bundle`, which installs and upgrades them. Preview
 # removals with `brew bundle cleanup --global`; add `--force` to remove.
 
-# This Mac's mise environment ("personal" or "work"), from the untracked
-# ~/.config/mise/miserc.local.toml that `MISE_ENV=... script/setup` writes.
-miserc = File.expand_path("~/.config/mise/miserc.local.toml")
-mise_env = File.exist?(miserc) ? File.read(miserc)[/env\s*=\s*\[(.*)\]/, 1].to_s.scan(/"([^"]+)"/).flatten : []
+# This Mac's environment ("personal" or "work"), from the untracked
+# ~/.config/homebrew/env that `BREW_ENV=... script/setup` writes.
+brew_env = File.read(File.expand_path("~/.config/homebrew/env")).strip rescue ""
 
 brew "bat"
 brew "diff-so-fancy"
@@ -42,8 +41,8 @@ cask "orbstack"
 cask "raycast"
 cask "spotify"
 
-# Per-Mac packages. Add an `if mise_env.include?("work")` block the same way.
-if mise_env.include?("personal")
+# Per-Mac packages. Add an `if brew_env == "work"` block the same way.
+if brew_env == "personal"
   brew "mariadb"
   brew "postgresql@18"
   cask "calibre"
