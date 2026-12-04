@@ -18,3 +18,6 @@ home/.config/fzf/tmp/
 
 # Ignore lazyvim lock file.
 home/.config/nvim/lazy-lock.json
+
+# Claude Code local settings for this checkout.
+.claude/settings.local.json
