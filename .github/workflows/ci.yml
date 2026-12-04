@@ -168,10 +168,13 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
+      # Clear the package lists afterwards, as some Codespace images ship,
+      # so via_apt must refresh them before it can find tmux.
       - name: Install base dependencies
         run: |
           apt-get update
           apt-get install -y sudo git python3
+          rm -rf /var/lib/apt/lists/*
       - uses: actions/checkout@v6
       # apt takes fcntl locks, so flock(1) would not block it; lockf does.
       # One step, so the background holder lives while via_apt runs.

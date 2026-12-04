@@ -120,9 +120,12 @@ via_raw_bin() {
 }
 
 # Install a package via apt (sudo). Args: package
+# Refresh the package lists first: a Codespace image can ship with them
+# cleared, and then apt-get install cannot find the package.
 via_apt() {
   echo "    sudo: installing via apt-get..."
-  sudo apt-get -o DPkg::Lock::Timeout=300 install -yq "$1" >/dev/null 2>&1
+  sudo apt-get -o DPkg::Lock::Timeout=300 update -qq >/dev/null 2>&1 &&
+    sudo apt-get -o DPkg::Lock::Timeout=300 install -yq "$1" >/dev/null 2>&1
 }
 
 # Claude Code: the official native installer drops the binary in ~/.local/bin.
