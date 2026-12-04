@@ -36,6 +36,14 @@ set -gx FZF_DEFAULT_COMMAND "rg --files --hidden --follow --no-messages --glob '
 set -gx FZF_CTRL_T_COMMAND $FZF_DEFAULT_COMMAND
 set -gx FZF_TMUX 1
 
+# fzf.fish, cloned by mise ([bootstrap.repos] in mise/conf.d/bootstrap.toml).
+set -l fzf_fish $HOME/.local/share/fzf.fish
+if test -d $fzf_fish
+    set -a fish_function_path $fzf_fish/functions
+    set -a fish_complete_path $fzf_fish/completions
+    source $fzf_fish/conf.d/fzf.fish
+end
+
 set -gx ITERM_ENABLE_SHELL_INTEGRATION_WITH_TMUX YES
 set -gx OBJC_DISABLE_INITIALIZE_FORK_SAFETY YES
 

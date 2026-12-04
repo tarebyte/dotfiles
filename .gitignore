@@ -3,7 +3,7 @@
 # not here; ignore them in case one leaks back. mise deploys only files Git
 # tracks (manifest = "git"), so an ignored file is never linked.
 
-# Fish universal variables and fisher-installed plugin state.
+# Fish universal variables and state that other tools write.
 home/.config/fish/fish_variables
 home/.config/fish/conf.d/
 home/.config/fish/completions/

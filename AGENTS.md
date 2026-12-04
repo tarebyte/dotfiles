@@ -13,7 +13,7 @@ Run `script/test` after any script edit.
 | Command | Purpose |
 |---------|---------|
 | `script/setup` | First-time entry point. In a Codespace it runs `setup-codespace`, `install-codespace-tools`, and `sync-codespace-plugins`. On macOS it installs Homebrew and mise if missing, then runs `mise bootstrap --prompt-vars` with `MISE_CONFIG_DIR` pointed at the repo, because `~/.config/mise` is not linked yet. Other platforms exit with an error. |
-| `mise bootstrap` | macOS. Apply everything in `bootstrap.toml` and `config.toml`. Safe to re-run; it is also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer and runs `fisher update`. |
+| `mise bootstrap` | macOS. Apply everything in `bootstrap.toml` and `config.toml`. Safe to re-run; it is also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer. |
 | `mise dot apply` | Apply only `[dotfiles]`: links, the git config, `allowed_signers`, and the Claude settings seed. Run it after adding a file to `home/` or editing a template. |
 | `mise bootstrap status` / `mise dot status` | Show what differs from the config. |
 | `mise bootstrap packages apply` | Install Homebrew packages after editing `[bootstrap.packages]`. |
@@ -23,7 +23,7 @@ Run `script/test` after any script edit.
 
 Editing `~/.config/fish/config.fish` edits `home/.config/fish/config.fish` through its symlink, so `git diff` shows the change at once.
 
-`[dotfiles]` has one entry per top-level item in `home/`, not one `"~"` entry, because mise walks the whole target and `~` includes `~/Library` (about 30 seconds). The directory entries use `mode = "symlink-each"`, which creates real directories and links each file, so runtime writes such as `fish_variables` or fisher's `conf.d/` land in `$HOME`, not in the repo. `manifest = "git"` deploys only files Git tracks, so `.gitignore` is the only ignore list. mise refuses to replace a real file that is in the way; move it aside or pass `--force`.
+`[dotfiles]` has one entry per top-level item in `home/`, not one `"~"` entry, because mise walks the whole target and `~` includes `~/Library` (about 30 seconds). The directory entries use `mode = "symlink-each"`, which creates real directories and links each file, so runtime writes such as `fish_variables` land in `$HOME`, not in the repo. `manifest = "git"` deploys only files Git tracks, so `.gitignore` is the only ignore list. mise refuses to replace a real file that is in the way; move it aside or pass `--force`.
 
 **Don't test bootstrap in a sandbox with a separate `MISE_DATA_DIR` while your real `~/.local/share/mise/shims` is on PATH.** A `--dry-run` there installed Go, and the `go:` tools looped through the real shim until the Mac ran out of processes. Use `mise dot apply` in a sandbox, or `mise bootstrap --dry-run` against the real config.
 
@@ -113,7 +113,9 @@ Conventions (intentional — don't "fix"):
 
 ### Fish
 
-`home/.config/fish/`: `config.fish`, `fish_plugins`, and `functions/` (one function per file, named after it). `conf.d/` is not tracked; fish and fisher write it.
+`home/.config/fish/`: `config.fish` and `functions/` (one function per file, named after it). `conf.d/` is not tracked.
+
+- There is no fisher. The only plugin, fzf.fish, is cloned by `[bootstrap.repos]` to `~/.local/share/fzf.fish` at a pinned tag, and `config.fish` adds it to `fish_function_path` and sources its `conf.d`. To update it, bump `ref` and run `mise bootstrap repos apply`.
 
 - `refresh_github_token` calls `env -u GH_TOKEN -u GITHUB_TOKEN gh auth token`. Some tools inject a narrow `GH_TOKEN` that would otherwise hide the keyring token, which has `read:packages`.
 - **Don't replace the hand-written Homebrew env block in `config.fish` with `eval (brew shellenv)`.** It avoids a subprocess on every shell start.

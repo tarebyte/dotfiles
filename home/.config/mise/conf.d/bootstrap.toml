@@ -37,6 +37,10 @@ required = "Run `mise vars prompt` to set git_signingkey"
 # Claude Code writes machine-specific settings here, so seed it once.
 "~/.claude/settings.json" = { source = "~/src/tarebyte/dotfiles/templates/claude-settings.json", mode = "copy", create_if_missing = true }
 
+# fzf.fish, loaded by config.fish. Bump ref to update it.
+[bootstrap.repos]
+"~/.local/share/fzf.fish" = { url = "https://github.com/PatrickF1/fzf.fish.git", ref = "v11.0" }
+
 [bootstrap.packages]
 "brew:bat" = "latest"
 "brew:container" = "latest"
@@ -99,4 +103,3 @@ run_at_load = true
 pre-defaults = "mkdir -p ~/Pictures/Screenshots"
 # Dock reads hot corners at launch; SystemUIServer caches the screenshot folder.
 post-defaults = "killall Dock SystemUIServer || true"
-post-tools = "/opt/homebrew/bin/fish -c 'curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher && fisher update'"
