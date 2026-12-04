@@ -4,7 +4,8 @@
 #
 # Functional tests for the scripts that have non-trivial logic:
 # stow-package (conflict parsing + backup moves), setup-git-config
-# (Git-native rendering, migration, and drift detection), and install-mise
+# (Git-native rendering, migration, and drift detection), setup-codespace
+# (config links, git config, and shell rc lines), and install-mise
 # (platform-aware mainline installation), and apply-macos-preferences
 # (platform gating, Dock/screenshot defaults, and LaunchAgent reloads). Each test runs
 # inside its own mktemp sandbox with a stubbed $HOME; nothing touches the real
@@ -118,7 +119,7 @@ test_stow_foreign_symlink_conflict() {
         */repo/pkg/.config/foo.conf) ;;
         *) echo "symlink points to wrong target: $target"; exit 1 ;;
     esac
-    find "$sandbox/home/.dotfiles-backup" -name foo.conf 2>/dev/null | grep -q . \
+    grep -q . < <(find "$sandbox/home/.dotfiles-backup" -name foo.conf 2>/dev/null) \
         || { echo "foreign symlink not backed up"; exit 1; }
 }
 
@@ -142,7 +143,7 @@ test_stow_foreign_directory_symlink_conflict() {
 	|| { echo "package file was not stowed"; exit 1; }
     [ -f "$sandbox/other/config/demo/foreign.conf" ] \
 	|| { echo "foreign directory contents were changed"; exit 1; }
-    find "$sandbox/home/.dotfiles-backup" -type l -name .config 2>/dev/null | grep -q . \
+    grep -q . < <(find "$sandbox/home/.dotfiles-backup" -type l -name .config 2>/dev/null) \
 	|| { echo "foreign directory symlink not backed up"; exit 1; }
 }
 
@@ -162,12 +163,12 @@ test_stow_mixed_conflicts_and_clean() {
     [ -L "$sandbox/home/.config/nested/b.conf" ]   || { echo "b not symlinked"; exit 1; }
     [ -L "$sandbox/home/.config/nested/c.conf" ]   || { echo "c not symlinked"; exit 1; }
 
-    find "$sandbox/home/.dotfiles-backup" -name b.conf 2>/dev/null | grep -q . \
+    grep -q . < <(find "$sandbox/home/.dotfiles-backup" -name b.conf 2>/dev/null) \
         || { echo "b.conf should be in backup"; exit 1; }
-    if find "$sandbox/home/.dotfiles-backup" -name a.conf 2>/dev/null | grep -q .; then
+    if grep -q . < <(find "$sandbox/home/.dotfiles-backup" -name a.conf 2>/dev/null); then
         echo "a.conf should not be in backup"; exit 1
     fi
-    if find "$sandbox/home/.dotfiles-backup" -name c.conf 2>/dev/null | grep -q .; then
+    if grep -q . < <(find "$sandbox/home/.dotfiles-backup" -name c.conf 2>/dev/null); then
         echo "c.conf should not be in backup"; exit 1
     fi
 }
@@ -273,7 +274,7 @@ test_stow_dangling_symlink_conflict() {
 
     [ "$(cat "$sandbox/home/.config/foo.conf")" = "repo-content" ] \
         || { echo "dangling link was not replaced by the package symlink"; exit 1; }
-    find "$sandbox/home/.dotfiles-backup" -name foo.conf 2>/dev/null | grep -q . \
+    grep -q . < <(find "$sandbox/home/.dotfiles-backup" -name foo.conf 2>/dev/null) \
         || { echo "dangling symlink not backed up"; exit 1; }
 }
 
@@ -340,28 +341,6 @@ test_git_config_special_values() {
 	|| { echo "email value did not round trip"; exit 1; }
     [ "$(git config --file "$config" --get user.signingkey)" = "$key" ] \
 	|| { echo "signing key value did not round trip"; exit 1; }
-}
-
-test_git_config_codespaces_skip() {
-    local sandbox=$1
-    set -e
-    mkdir -p "$sandbox/home"
-    CODESPACES=1 HOME="$sandbox/home" "$REPO_ROOT/script/setup-git-config" > /dev/null
-    [ -f "$sandbox/home/.config/git/config" ] \
-        || { echo "codespaces path should render config"; exit 1; }
-    local config="$sandbox/home/.config/git/config"
-    if git config --file "$config" --get-regexp '^user\.' >/dev/null; then
-	echo "[user] section should be removed"
-	exit 1
-    fi
-    if git config --file "$config" --get-regexp '^include\.' >/dev/null; then
-	echo "[include] section should be removed"
-	exit 1
-    fi
-    [ "$(git config --file "$config" --get commit.gpgsign)" = "false" ] \
-        || { echo "gpgsign should be false in codespaces mode"; exit 1; }
-    git config --file "$config" --get alias.co >/dev/null \
-        || { echo "aliases should be present in codespaces config"; exit 1; }
 }
 
 test_git_config_missing_email() {
@@ -481,17 +460,6 @@ test_git_config_allowed_signers_extra() {
 	|| { echo "own identity missing from allowed_signers"; exit 1; }
     grep -q '^teammate@example.com ' "$signers" \
 	|| { echo "extra signers not appended"; exit 1; }
-}
-
-test_git_config_allowed_signers_codespaces() {
-    local sandbox=$1
-    set -e
-    mkdir -p "$sandbox/home"
-
-    CODESPACES=1 HOME="$sandbox/home" "$REPO_ROOT/script/setup-git-config" > /dev/null
-
-    [ ! -e "$sandbox/home/.config/local/git/allowed_signers" ] \
-	|| { echo "Codespaces should not render allowed_signers"; exit 1; }
 }
 
 test_git_config_check_detects_signers_drift() {
@@ -868,6 +836,74 @@ test_tool_ready_none_absent() {
     fi
 }
 
+# ------- setup-codespace -------
+
+test_codespace_links_and_git_config() {
+    local sandbox=$1
+    set -e
+    mkdir -p "$sandbox/home/.config/nvim"
+    echo stale > "$sandbox/home/.config/nvim/init.lua"
+
+    HOME="$sandbox/home" "$REPO_ROOT/script/setup-codespace" > /dev/null
+
+    local home="$sandbox/home"
+    [ "$(readlink "$home/.config/nvim")" = "$REPO_ROOT/common/.config/nvim" ] \
+	|| { echo "nvim config not linked"; exit 1; }
+    [ "$(readlink "$home/.tmux.conf")" = "$REPO_ROOT/common/.tmux.conf" ] \
+	|| { echo "tmux config not linked"; exit 1; }
+    [ "$(readlink "$home/.config/git/ignore")" = "$REPO_ROOT/common/.config/git/ignore" ] \
+	|| { echo "git ignore not linked"; exit 1; }
+    [ "$(readlink "$home/.ctags.d")" = "$REPO_ROOT/common/.ctags.d" ] \
+	|| { echo "ctags config not linked"; exit 1; }
+    compgen -G "$home/.config/nvim.backup.*" > /dev/null \
+	|| { echo "existing nvim config was not moved aside"; exit 1; }
+
+    local config="$home/.config/git/config" template="$REPO_ROOT/templates/git-config.tmpl"
+    [ "$(git config --file "$config" --list)" = "$(git config --file "$template" --get-regexp '^(alias\.|core\.pager$|interactive\.difffilter$|color\.diff)' | sed 's/ /=/')" ] \
+	|| { echo "git config should hold exactly the template's aliases and diff-so-fancy keys"; git config --file "$config" --list; exit 1; }
+    [[ $(git config --file "$config" --get core.pager) == *diff-so-fancy* ]] \
+	|| { echo "diff-so-fancy pager missing"; exit 1; }
+    git config --file "$config" --get alias.co >/dev/null \
+	|| { echo "aliases missing"; exit 1; }
+}
+
+test_codespace_rc_files_idempotent() {
+    local sandbox=$1
+    set -e
+    mkdir -p "$sandbox/home"
+    echo "# image default" > "$sandbox/home/.bashrc"
+
+    HOME="$sandbox/home" "$REPO_ROOT/script/setup-codespace" > /dev/null
+    HOME="$sandbox/home" "$REPO_ROOT/script/setup-codespace" > /dev/null
+
+    local rc
+    for rc in .bashrc .zshrc; do
+	[ "$(grep -c 'codespaces/shellrc' "$sandbox/home/$rc")" = 1 ] \
+	    || { echo "$rc should source shellrc exactly once"; exit 1; }
+    done
+    grep -q '^# image default$' "$sandbox/home/.bashrc" \
+	|| { echo "existing .bashrc content was lost"; exit 1; }
+}
+
+# Source shellrc the way the rc line does, in each shell that is installed,
+# and check that aliases and PATH come through.
+test_codespace_shellrc_loads() {
+    local sandbox=$1
+    set -e
+    local sh out ran=0
+    for sh in bash zsh; do
+	command -v "$sh" >/dev/null || continue
+	ran=1
+	# shellcheck disable=SC2016  # expanded by the child shell
+	out=$(HOME="$sandbox" DOTFILES="$REPO_ROOT" "$sh" -c \
+	    '. "$DOTFILES/codespaces/shellrc" && alias gp && case ":$PATH:" in *":$DOTFILES/codespaces/bin:"*) ;; *) exit 1 ;; esac') \
+	    || { echo "shellrc failed in $sh"; exit 1; }
+	[[ $out == *SKIP_ALL_PREPUSH_CHECKS* ]] \
+	    || { echo "gp alias missing in $sh: $out"; exit 1; }
+    done
+    [ "$ran" = 1 ] || { echo "neither bash nor zsh is installed"; exit 1; }
+}
+
 # ------- runner -------
 
 echo "=== stow-package ==="
@@ -888,7 +924,6 @@ echo
 echo "=== setup-git-config ==="
 run_test "basic template render"            test_git_config_basic_render
 run_test "special values round trip"        test_git_config_special_values
-run_test "codespaces render"                test_git_config_codespaces_skip
 run_test "missing user.email errors"        test_git_config_missing_email
 run_test "missing signing key errors"       test_git_config_missing_signingkey
 run_test "non-SSH signing key errors"       test_git_config_rejects_non_ssh_signingkey
@@ -897,8 +932,13 @@ run_test "prior Git identity migration"     test_git_config_prior_git_identity_m
 run_test "drift check"                      test_git_config_check_detects_drift
 run_test "allowed_signers render"           test_git_config_allowed_signers_render
 run_test "allowed_signers extra appended"   test_git_config_allowed_signers_extra
-run_test "allowed_signers skipped in cs"    test_git_config_allowed_signers_codespaces
 run_test "allowed_signers drift check"      test_git_config_check_detects_signers_drift
+
+echo
+echo "=== setup-codespace ==="
+run_test "links configs and writes git config" test_codespace_links_and_git_config
+run_test "rc files source shellrc once"      test_codespace_rc_files_idempotent
+run_test "shellrc loads in bash and zsh"     test_codespace_shellrc_loads
 
 echo
 echo "=== install-mise ==="

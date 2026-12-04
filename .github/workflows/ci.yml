@@ -17,8 +17,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v6
-      - name: Install stow
-        run: sudo apt-get update && sudo apt-get install -y stow
+      - name: Install stow and zsh
+        run: sudo apt-get update && sudo apt-get install -y stow zsh
       # shellcheck comes from the platform package manager rather than mise
       # (Homebrew on macOS, the runner image here), so there is nothing to
       # install — ubuntu-latest ships it preinstalled. Its version trails
@@ -156,9 +156,9 @@ jobs:
           verify diff-so-fancy none
           exit "$failed"
   # Reproduces the Codespaces create race: another process holds the dpkg
-  # lock (unattended-upgrades on first boot) while script/setup installs
-  # stow. Without DPkg::Lock::Timeout, apt-get fails at once with
-  # "Could not get lock /var/lib/dpkg/lock-frontend".
+  # lock (unattended-upgrades on first boot) while install-codespace-tools
+  # installs tmux through via_apt. Without DPkg::Lock::Timeout, apt-get fails
+  # at once with "Could not get lock /var/lib/dpkg/lock-frontend".
   apt-lock:
     runs-on: ubuntu-latest
     permissions:
@@ -168,22 +168,21 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
+      # Clear the package lists afterwards, as some Codespace images ship,
+      # so via_apt must refresh them before it can find tmux.
       - name: Install base dependencies
         run: |
           apt-get update
-          apt-get install -y sudo git make python3
+          apt-get install -y sudo git python3
+          rm -rf /var/lib/apt/lists/*
       - uses: actions/checkout@v6
-      # setup-git-config needs an identity and has no TTY to prompt on.
-      - name: Write git identity
-        run: |
-          mkdir -p ~/.config/local/git
-          git config --file ~/.config/local/git/identity.gitconfig user.email ci@example.com
-          git config --file ~/.config/local/git/identity.gitconfig user.signingkey "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIci"
       # apt takes fcntl locks, so flock(1) would not block it; lockf does.
-      # One step, so the background holder lives while script/setup runs.
-      - name: script/setup while dpkg lock is held
+      # One step, so the background holder lives while via_apt runs.
+      - name: via_apt while dpkg lock is held
+        shell: bash
         run: |
           python3 -c 'import fcntl, time; f = open("/var/lib/dpkg/lock-frontend", "w"); fcntl.lockf(f, fcntl.LOCK_EX); open("/tmp/locked", "w"); time.sleep(30)' &
           until [ -f /tmp/locked ]; do sleep 0.1; done
-          script/setup
-          command -v stow
+          source <(sed -n '/^via_apt()/,/^}/p' script/install-codespace-tools)
+          via_apt tmux
+          tmux -V

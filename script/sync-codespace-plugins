@@ -12,8 +12,8 @@
 set -euo pipefail
 
 mkdir -p "$HOME/.local/state/dotfiles"
-# Append to the same log install-codespace-tools writes, so a full `make
-# install-codespaces` run leaves one complete bootstrap record.
+# Append to the same log install-codespace-tools writes, so a full Codespaces
+# `script/setup` run leaves one complete bootstrap record.
 exec > >(tee -ia "$HOME/.local/state/dotfiles/bootstrap.log")
 exec 2>&1
 

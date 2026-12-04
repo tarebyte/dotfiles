@@ -14,7 +14,7 @@ STOW := stow --no-folding
 # Every target in this file is phony — all real work lives in script/
 # and this Makefile is just a dispatcher. If you add a new target,
 # list it in .PHONY below.
-.PHONY: install install-darwin install-codespaces sync-codespace-plugins stow-common
+.PHONY: install install-darwin sync-codespace-plugins stow-common
 .PHONY: setup-git-config regen-git-config macos-preferences
 .PHONY: brew fisher mise doctor test clean
 
@@ -29,9 +29,6 @@ STOW := stow --no-folding
 EXTRA_INSTALL :=
 ifeq ($(UNAME),Darwin)
 EXTRA_INSTALL += install-darwin
-endif
-ifneq ($(CODESPACES),)
-EXTRA_INSTALL += install-codespaces
 endif
 
 # `mise` runs last: under .NOTPARALLEL prerequisites run left-to-right, so
@@ -53,13 +50,6 @@ install-darwin:
 # also run by install-darwin after the darwin package has been stowed.
 macos-preferences:
 	./script/apply-macos-preferences
-
-# Assumes setup-git-config has already run. Stows the codespaces
-# package, provisions the CLI tools, then syncs editor + terminal plugins.
-install-codespaces:
-	./script/stow-package codespaces
-	./script/install-codespace-tools
-	./script/sync-codespace-plugins
 
 # Reconcile Neovim + tmux plugin state. Split from tool provisioning so it
 # can be re-run on its own whenever the declared plugin set changes. Safe
@@ -112,7 +102,4 @@ clean:
 	-$(STOW) -D -t $$HOME common
 ifeq ($(UNAME),Darwin)
 	-$(STOW) -D -t $$HOME darwin
-endif
-ifneq ($(CODESPACES),)
-	-$(STOW) -D -t $$HOME codespaces
 endif

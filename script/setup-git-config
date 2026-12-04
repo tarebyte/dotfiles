@@ -12,9 +12,7 @@
 # config.darwin points gpg.ssh.allowedSignersFile at it; without it Git signs
 # normally but cannot verify its own commits.
 #
-# Codespaces use the same renderer without a local identity: the injected
-# ~/.gitconfig supplies identity and credentials, signing is disabled, and the
-# macOS-only include is removed.
+# Codespaces do not use this script; script/setup-codespace writes their config.
 
 set -euo pipefail
 
@@ -130,13 +128,6 @@ render_config() {
 	local output=$1 email key
 	cp "$GIT_TEMPLATE" "$output"
 
-	if [ -n "${CODESPACES:-}" ]; then
-		git config --file "$output" --remove-section user
-		git config --file "$output" commit.gpgsign false
-		git config --file "$output" --remove-section include
-		return
-	fi
-
 	email=$(git config --file "$IDENTITY_FILE" --get user.email) \
 		|| { echo "identity.gitconfig missing user.email" >&2; return 1; }
 	key=$(git config --file "$IDENTITY_FILE" --get user.signingkey) \
@@ -171,56 +162,43 @@ render_allowed_signers() {
 
 if [ "$MODE" = check ]; then
 	[ -f "$GIT_CONFIG" ] || exit 1
-	if [ -z "${CODESPACES:-}" ] && [ ! -f "$IDENTITY_FILE" ]; then
-		exit 1
-	fi
+	[ -f "$IDENTITY_FILE" ] || exit 1
 	tmp=$(mktemp "${TMPDIR:-/tmp}/dotfiles-git-config.XXXXXX")
 	render_config "$tmp"
 	cmp -s "$tmp" "$GIT_CONFIG" || exit 1
 	rm -f "$tmp"
 	tmp=""
 
-	if [ -z "${CODESPACES:-}" ]; then
-		[ -f "$ALLOWED_SIGNERS" ] || exit 1
-		tmp=$(mktemp "${TMPDIR:-/tmp}/dotfiles-allowed-signers.XXXXXX")
-		render_allowed_signers "$tmp"
-		cmp -s "$tmp" "$ALLOWED_SIGNERS" || exit 1
-	fi
+	[ -f "$ALLOWED_SIGNERS" ] || exit 1
+	tmp=$(mktemp "${TMPDIR:-/tmp}/dotfiles-allowed-signers.XXXXXX")
+	render_allowed_signers "$tmp"
+	cmp -s "$tmp" "$ALLOWED_SIGNERS" || exit 1
 	exit 0
 fi
 
 mkdir -p "$HOME/.config/git"
-
-if [ -z "${CODESPACES:-}" ]; then
-	mkdir -p "$IDENTITY_DIR"
-	chmod 700 "$IDENTITY_DIR"
-	if [ ! -f "$IDENTITY_FILE" ]; then
-		if [ -f "$LEGACY_GIT_IDENTITY_FILE" ]; then
-			migrate_git_identity
-		elif [ -f "$LEGACY_ENV_IDENTITY_FILE" ]; then
-			migrate_env_identity
-		else
-			create_identity
-		fi
+mkdir -p "$IDENTITY_DIR"
+chmod 700 "$IDENTITY_DIR"
+if [ ! -f "$IDENTITY_FILE" ]; then
+	if [ -f "$LEGACY_GIT_IDENTITY_FILE" ]; then
+		migrate_git_identity
+	elif [ -f "$LEGACY_ENV_IDENTITY_FILE" ]; then
+		migrate_env_identity
+	else
+		create_identity
 	fi
-	archive_legacy_env
 fi
+archive_legacy_env
 
 tmp=$(mktemp "$GIT_CONFIG.XXXXXX")
 render_config "$tmp"
 mv "$tmp" "$GIT_CONFIG"
 tmp=""
 
-if [ -z "${CODESPACES:-}" ]; then
-	tmp=$(mktemp "$ALLOWED_SIGNERS.XXXXXX")
-	render_allowed_signers "$tmp"
-	chmod 600 "$tmp"
-	mv "$tmp" "$ALLOWED_SIGNERS"
-	tmp=""
-fi
+tmp=$(mktemp "$ALLOWED_SIGNERS.XXXXXX")
+render_allowed_signers "$tmp"
+chmod 600 "$tmp"
+mv "$tmp" "$ALLOWED_SIGNERS"
+tmp=""
 
-if [ -n "${CODESPACES:-}" ]; then
-	echo "Wrote $GIT_CONFIG (Codespaces mode — identity from ~/.gitconfig)"
-else
-	echo "Wrote $GIT_CONFIG"
-fi
+echo "Wrote $GIT_CONFIG"
