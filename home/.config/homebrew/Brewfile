@@ -2,8 +2,8 @@
 # runs `brew bundle`, which installs and upgrades them. Preview
 # removals with `brew bundle cleanup --global`; add `--force` to remove.
 
-# This Mac's environment ("personal" or "work"), from the untracked
-# ~/.config/dotfiles/env that `DOTFILES_ENV=... script/setup` writes.
+# This Mac's environment ("personal" or "work"), from ~/.config/dotfiles/env,
+# which mise renders from the dotfiles_env var.
 brew_env = File.read(File.expand_path("~/.config/dotfiles/env")).strip rescue ""
 
 brew "bat"

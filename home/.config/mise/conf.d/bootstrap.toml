@@ -8,8 +8,12 @@
 # resolves relative paths from the link in ~/.config/mise, not from the repo.
 root = "~/src/tarebyte/dotfiles"
 
-# Per-Mac Git identity, asked for once and kept in $MISE_STATE_DIR/vars.toml.
+# Per-Mac answers, asked for once and kept in $MISE_STATE_DIR/vars.toml.
 # Change one with `mise vars git_email=...`, then run `mise dot apply`.
+[vars.dotfiles_env]
+prompt = "This Mac's environment (personal or work)"
+required = "Run `mise vars prompt` to set dotfiles_env"
+
 [vars.git_email]
 prompt = "Git email"
 required = "Run `mise vars prompt` to set git_email"
@@ -30,6 +34,8 @@ manifest = "git"
 # copy it verbatim and skip [include].
 "~/.config/git/config" = { mode = "template" }
 "~/.config/local/git/allowed_signers" = { mode = "template" }
+# This Mac's dotfiles_env, read by the Brewfile and script/install-skills.
+"~/.config/dotfiles/env" = { mode = "template" }
 # Claude Code rewrites this file, so mise owns only the keys in the template
 # (deep-merged; arrays are replaced) and leaves the rest to each Mac. Hooks
 # come from per-Mac apps, so they stay out. statusLine is shared, which also

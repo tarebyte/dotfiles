@@ -69,9 +69,11 @@ jobs:
           ln -s "$GITHUB_WORKSPACE" "$HOME/src/tarebyte/dotfiles"
           mise vars git_email=ci@example.com
           mise vars git_signingkey="ssh-ed25519 AAAA ci"
+          mise vars dotfiles_env=work
           mise dot apply --yes 2>&1 | tee "$RUNNER_TEMP/apply.log"
           if grep WARN "$RUNNER_TEMP/apply.log"; then exit 1; fi
           grep -q ci@example.com "$HOME/.config/git/config"
+          [ "$(cat "$HOME/.config/dotfiles/env")" = work ]
           ruby -c "$HOME/.config/homebrew/Brewfile"
   codespace-tools:
     runs-on: ubuntu-latest

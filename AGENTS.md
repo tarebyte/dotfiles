@@ -18,7 +18,7 @@ Run `mise run test` after editing a script, and `mise run lint` after editing fi
 | `mise dot apply` | Apply only the dotfiles: links, the git config, `allowed_signers`, and the shared Claude Code settings. Run it after adding a file to `home/` or editing a template. |
 | `mise bootstrap status`, `mise dot status` | Show what differs from the config. |
 | `brew bundle --global` | Install packages after editing `home/.config/homebrew/Brewfile`. `brew bundle cleanup --global` previews removals; `--force` removes them. |
-| `mise vars prompt` | Ask for the per-Mac git email and signing key if they have no saved answer. |
+| `mise vars prompt` | Ask for the per-Mac vars (`dotfiles_env`, `git_email`, `git_signingkey`) that have no saved answer. |
 
 Don't test bootstrap in a sandbox with its own `MISE_DATA_DIR` while the real `~/.local/share/mise/shims` is on PATH. A `--dry-run` there installed Go, and the `go:` tools looped through the real shim until the Mac ran out of processes. Use `mise dot apply` in a sandbox, or `mise bootstrap --dry-run` against the real config.
 
@@ -27,7 +27,7 @@ Don't test bootstrap in a sandbox with its own `MISE_DATA_DIR` while the real `~
 - The repo must be cloned at `~/src/tarebyte/dotfiles`, the path in `dotfiles.root` and the `skills` task. mise resolves relative paths from the link in `~/.config/mise`, so the path is absolute.
 - One group, `[dotfile_groups.home]`, links each file Git tracks in `home/` into `~` (`manifest = "git"`). Untracked files are never linked, so `.gitignore` is the only ignore list.
 - The group creates real directories and links each file, so runtime writes such as `fish_variables` land in `$HOME`, not in the repo.
-- Files that are rendered or merged, not linked, are `entries` of the group: the git config, `allowed_signers`, and `~/.claude/settings.json`.
+- Files that are rendered or merged, not linked, are `entries` of the group: the git config, `allowed_signers`, `~/.config/dotfiles/env`, and `~/.claude/settings.json`.
 - mise refuses to replace a real file in the way. Move it aside or pass `--force`.
 - Editing a linked file in `~` edits the repo copy, so `git diff` shows it at once.
 
@@ -90,7 +90,7 @@ Notes:
 
 mise owns language runtimes, every tool Neovim invokes, and tools Homebrew does not have (`npm:cf`). Declare those in `home/.config/mise/config.toml`; Mason is disabled, so a server missing from mise never attaches. Everything else goes in the Brewfile, because Homebrew can't see packages that mise installs.
 
-- **Per-Mac packages** sit in an `if brew_env == "personal"` block in the Brewfile. Each Mac names its environment in untracked `~/.config/dotfiles/env`, written by `DOTFILES_ENV=personal script/setup`. A Mac without it skips those packages, and `brew bundle cleanup --force` there would uninstall them.
+- **Per-Mac packages** sit in an `if brew_env == "personal"` block in the Brewfile. Each Mac names its environment in the `dotfiles_env` mise var, which `mise dot apply` renders into `~/.config/dotfiles/env`. A Mac set to `work` skips those packages, and `brew bundle cleanup --force` there would uninstall them.
 - **`HOMEBREW_BUNDLE_FILE_GLOBAL`** is set by fish. Setting `XDG_CONFIG_HOME` instead would move lazygit's config. `bootstrap.toml` passes `--file`, because fish has not run on a first setup.
 - **`ruby-lsp`** comes from a `postinstall` hook on `ruby`, because the `gem` backend's isolated `GEM_HOME` can't see `ruby-lsp-rails`. Reinstalling ruby with `--force` discards hand-installed gems.
 - **PATH order:** `config.fish` activates `~/.local/bin/mise` after the Homebrew block, so in fish a mise tool wins. In GUI apps and other shells the Homebrew copy wins. Debug with `mise which <tool>` and `type -a <tool>`. mise's `rust` puts `~/.cargo/bin` first, so a `cargo install`ed binary can shadow a mise pin.

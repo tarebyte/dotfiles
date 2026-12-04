@@ -33,12 +33,12 @@ My macOS and GitHub Codespaces dotfiles. On macOS they are managed with [mise](h
 This setup is personal. It makes fish the login shell, changes macOS preferences, and installs every app in the Brewfile. If you are not me, fork the repository and read `home/.config/homebrew/Brewfile` and `home/.config/mise/conf.d/bootstrap.toml` first.
 
 ```sh
-git clone https://github.com/tarebyte/dotfiles ~/src/tarebyte/dotfiles && cd ~/src/tarebyte/dotfiles && DOTFILES_ENV=personal ./script/setup
+git clone https://github.com/tarebyte/dotfiles ~/src/tarebyte/dotfiles && cd ~/src/tarebyte/dotfiles && ./script/setup
 ```
 
-The first run installs Homebrew and mise, then asks for the email and SSH signing public key that Git uses.
+The first run installs Homebrew and mise, then asks for this Mac's environment and for the email and SSH signing public key that Git uses.
 
-- `DOTFILES_ENV` selects the per-Mac Brewfile packages and Claude Code skills. Use `work` on a work Mac. The value is saved to `~/.config/dotfiles/env`.
+- The environment, `personal` or `work`, selects the per-Mac Brewfile packages and Claude Code skills. Change it with `mise vars dotfiles_env=work`, then run `mise dot apply`.
 - The clone path must stay `~/src/tarebyte/dotfiles`. In a fork, change `root` under `[settings.dotfiles]` and the `skills` task's path in `bootstrap.toml`, and the path the `dotfiles` job links in `.github/workflows/ci.yml`.
 
 ### Codespaces
