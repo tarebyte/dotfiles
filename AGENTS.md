@@ -1,6 +1,8 @@
 # AGENTS.md
 
-Personal dotfiles, managed with **GNU stow**. The packages `common/`, `darwin/`, and `codespaces/` mirror `$HOME`; files use their real names (no `dot_` prefix). Repo-management files (`README.md`, `AGENTS.md`, `LICENSE`, `script/`, `Makefile`, `templates/`) sit outside every package, so stow never touches them. Per-OS gating is handled by which packages you stow.
+Personal dotfiles. On macOS they are managed with **GNU stow**: the packages `common/` and `darwin/` mirror `$HOME`, and files use their real names (no `dot_` prefix). Repo-management files (`README.md`, `AGENTS.md`, `LICENSE`, `script/`, `Makefile`, `templates/`, `codespaces/`) sit outside every package, so stow never touches them.
+
+Codespaces do not use stow, make, or mise. `script/setup-codespace` links a few files from `common/` (Neovim, tmux, git ignore, ctags) and makes bash and zsh source `codespaces/shellrc`. Codespaces get no fish, Starship, or Claude Code files.
 
 ## Commands
 
@@ -8,8 +10,8 @@ Run `make test` after any script edit. `script/doctor` checks the installed envi
 
 | Command | Purpose |
 |---------|---------|
-| `script/setup` | First-time entry point. Installs `stow` if missing, then runs `make install`. Auto-run by Codespaces. |
-| `make install` | Render `~/.config/git/config` (prompts for identity on first run), stow `common`, then the platform extras (`install-darwin` on macOS, `install-codespaces` when `$CODESPACES` is set), then `mise`. Safe to re-run; it is also the recovery command. |
+| `script/setup` | First-time entry point. In a Codespace it runs `setup-codespace`, `install-codespace-tools`, and `sync-codespace-plugins`. On macOS it installs `stow` if missing, then runs `make install`. Other platforms exit with an error. |
+| `make install` | macOS only. Render `~/.config/git/config` (prompts for identity on first run), stow `common`, run `install-darwin`, then `mise`. Safe to re-run; it is also the recovery command. |
 | `make test` | `shellcheck -x` on every script under `script/` (found via `git ls-files`), then `script/test`. |
 | `make regen-git-config` | Re-render `~/.config/git/config` after editing the template or the identity file. |
 | `make brew` | `brew bundle --global` after editing `darwin/.Brewfile`. |
@@ -28,7 +30,8 @@ Editing `~/.config/fish/config.fish` edits `common/.config/fish/config.fish` thr
 The `Makefile` only dispatches; the logic lives in `script/`, and each script documents its own internals. Non-obvious points:
 
 - `script/stow-package` moves files that block a stow to `~/.dotfiles-backup/<timestamp>/` and never deletes user files. It finds conflicts by inspecting the filesystem, not by parsing stow's messages, which change between versions.
-- `script/setup` waits up to 300s for the dpkg lock, because unattended-upgrades can hold it while a Codespace is created. In Codespaces it then touches `~/.local/state/gh-csd/setup-complete`, which the `gh csd` extension watches.
+- `via_apt` in `script/install-codespace-tools` waits up to 300s for the dpkg lock, because unattended-upgrades can hold it while a Codespace is created. In Codespaces `script/setup` then touches `~/.local/state/gh-csd/setup-complete`, which the `gh csd` extension watches.
+- `script/setup-codespace` links whole directories with `ln -sfn` and moves a real file in the way to `<path>.backup.<timestamp>`. It appends one line to `~/.bashrc` and `~/.zshrc` that sets `$DOTFILES` and sources `codespaces/shellrc`; the line is added only once. `codespaces/shellrc` must stay valid in both bash and zsh. Per-Codespace overrides go in `~/.shellrc.local`.
 - `script/install-codespace-tools` installs binaries from a flat list of `install_tool` calls at the bottom of the file. `tool_ready` requires each tool to be on PATH **and** to run, so a binary broken by a glibc mismatch is reinstalled. tree-sitter falls back to a cargo build when the prebuilt binary won't run. There is deliberately no glibc version check, because the prebuilt floor keeps rising. nvim-treesitter needs the `tree-sitter` CLI to build parsers.
 - `script/sync-codespace-plugins` syncs plugin state (headless `Lazy! sync` + `TSUpdateSync`, and TPM). It is separate from tool installation so it can be re-run alone.
 - `script/test` runs each test in its own `mktemp` sandbox with a stubbed `$HOME`; nothing touches the real system.
@@ -41,7 +44,7 @@ The `Makefile` only dispatches; the logic lives in `script/`, and each script do
 - **`fish`** — `fish -n` on every tracked `.fish` file (`xargs -n1`, so one bad file fails the job).
 - **`lua`** — `stylua --check`, with the version taken from `common/.config/mise/config.toml` via `MISE_GLOBAL_CONFIG_FILE`. Moving that file requires updating CI. A new stylua major version may reformat files; run it locally and commit the reflow in the same change.
 - **`codespace-tools`** — runs `install-codespace-tools` on `ubuntu:22.04` (cargo fallback for tree-sitter) and `ubuntu:24.04` (prebuilt), then checks that every tool runs.
-- **`apt-lock`** — holds the dpkg lock while `script/setup` runs, to prove apt waits for it.
+- **`apt-lock`** — holds the dpkg lock while `via_apt` installs tmux, to prove apt waits for it.
 
 Linting jobs find their files with `git ls-files`, never hardcoded paths. Follow that pattern for new validators.
 
@@ -63,7 +66,7 @@ Git config is the one dotfile that **isn't** stow-symlinked. VS Code Dev Contain
 
 Older identity locations and formats are migrated automatically on the next render.
 
-**Codespaces:** Codespaces injects its own `~/.gitconfig` with identity and a credential helper. `setup-git-config` then skips `identity.gitconfig`, strips `[user]`, sets `commit.gpgsign = false`, and drops the `config.darwin` include. It never prompts, so an unattended bootstrap can't hang.
+**Codespaces:** Codespaces injects its own `~/.gitconfig` with identity and a credential helper. `setup-git-config` is not used there. `script/setup-codespace` copies the template, strips `[user]`, sets `commit.gpgsign = false`, and drops the `config.darwin` include. It never prompts, so an unattended bootstrap can't hang.
 
 ### Edit flow
 
@@ -75,18 +78,18 @@ Older identity locations and formats are migrated automatically on the next rend
 
 ### Packages
 
-- **`common/`** — every host: fish, nvim, mise, starship, tmux, fzf, htop, ctags, dircolors, gemrc, pryrc, rubocop, `git/ignore`, and `.claude/` (`CLAUDE.md`, output styles, skills).
+- **`common/`** — macOS, and the few files `script/setup-codespace` links into Codespaces: fish, nvim, mise, starship, tmux, fzf, htop, ctags, dircolors, gemrc, pryrc, rubocop, `git/ignore`, and `.claude/` (`CLAUDE.md`, output styles, skills).
 - **`darwin/`** — macOS: `.Brewfile`, scripts in `.bin/`, `git/config.darwin`, `.ssh/config`, `.claude/statusline.sh`, and the keyboard-remapping LaunchAgent.
-- **`codespaces/`** — `.bash_aliases`, `.oh-my-zsh/`, `.bin/gh-prepare`.
+- **`codespaces/`** — not a stow package. `shellrc` (aliases and environment for bash and zsh) and `bin/gh-prepare`, which `shellrc` puts on PATH.
 
 `~/.claude/settings.json` is not stowed. `script/install-darwin` copies `templates/claude-settings.json` there once and never again, because Claude Code writes machine-specific settings to it. Change shared keys (hooks, `statusLine`, `attribution`) in the template and by hand on each Mac. Work-only instructions go in untracked `~/.claude/rules/`.
 
 ### Platforms
 
 - **macOS** — fish + Starship + Homebrew + mise.
-- **Codespaces** — bash, no Homebrew, no mise. `install-codespace-tools` provides a smaller tool set and no language servers, so `lsp.lua` attaches fewer servers there. **Supported floor: Ubuntu 22.04**; 20.04's glibc can't run the prebuilt Neovim, and `via_nvim` has no fallback.
+- **Codespaces** — bash or zsh, depending on the image. No Homebrew, no mise, no stow. `install-codespace-tools` provides a smaller tool set and no language servers, so `lsp.lua` attaches fewer servers there. **Supported floor: Ubuntu 22.04**; 20.04's glibc can't run the prebuilt Neovim, and `via_nvim` has no fallback.
 
-Shell-level features usually need both `config.fish` and `codespaces/.bash_aliases`. Per-host values go in Codespaces secrets, or on macOS in `~/.config/fish/local_env.fish` (copy the tracked `.example`).
+Shell-level features usually need both `config.fish` and `codespaces/shellrc`. Per-host values go in Codespaces secrets, or on macOS in `~/.config/fish/local_env.fish` (copy the tracked `.example`).
 
 ### Neovim — LazyVim base + manual LSP
 
@@ -129,7 +132,7 @@ Wrong tool version? Compare `mise which <tool>` with `type -a <tool>`. mise's `r
 
 ## Adding a file
 
-1. Put it in `common/` (cross-platform), `darwin/` (macOS), or `codespaces/`.
+1. Put it in `common/` or `darwin/`. A file in `common/` reaches Codespaces only if `script/setup-codespace` links it.
 2. Use the real filename. Mark executables with `git update-index --chmod=+x path`.
 3. Run `make install` to create its symlink.
 

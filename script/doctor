@@ -134,8 +134,7 @@ fi
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IDENTITY_FILE="$HOME/.config/local/git/identity.gitconfig"
 LIVE_CONFIG="$HOME/.config/git/config"
-if [[ -f "$LIVE_CONFIG" ]] \
-    && [[ -n "${CODESPACES:-}" || -f "$IDENTITY_FILE" ]]; then
+if [[ -f "$LIVE_CONFIG" && -f "$IDENTITY_FILE" ]]; then
     if "$REPO_ROOT/script/setup-git-config" --check; then
         # shellcheck disable=SC2088  # tilde is intentionally literal in display text
         ok '~/.config/git/config matches template'

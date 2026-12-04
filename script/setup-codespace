@@ -1,0 +1,43 @@
+#!/bin/bash
+#
+# script/setup-codespace
+#
+# Configure a Codespace without stow: link the few configs that Neovim, tmux,
+# git, and ctags read, write a git config, and make bash and zsh source
+# codespaces/shellrc. Tool installs and plugin syncs are separate scripts;
+# script/setup runs all three. Safe to re-run.
+
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+# Point $HOME/<target> at <repo source>. A real file or directory in the way
+# is moved aside, never deleted.
+link() {
+	local src="$REPO_ROOT/$1" target="$HOME/$2"
+	mkdir -p "$(dirname "$target")"
+	if [ -e "$target" ] && [ ! -L "$target" ]; then
+		mv "$target" "$target.backup.$(date +%Y%m%d-%H%M%S)"
+	fi
+	ln -sfn "$src" "$target"
+}
+
+link common/.config/nvim       .config/nvim
+link common/.tmux.conf         .tmux.conf
+link common/.config/git/ignore .config/git/ignore
+link common/.ctags.d           .ctags.d
+
+# Codespaces injects ~/.gitconfig with identity and credentials, so drop
+# [user] and the macOS-only include, and turn off SSH signing.
+git_config="$HOME/.config/git/config"
+cp "$REPO_ROOT/templates/git-config.tmpl" "$git_config"
+git config --file "$git_config" --remove-section user
+git config --file "$git_config" --remove-section include
+git config --file "$git_config" commit.gpgsign false
+
+source_line="export DOTFILES=\"$REPO_ROOT\"; . \"\$DOTFILES/codespaces/shellrc\""
+for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
+	grep -qxF "$source_line" "$rc" 2>/dev/null || printf '\n%s\n' "$source_line" >> "$rc"
+done
+
+echo "setup-codespace: linked configs and shell rc files"

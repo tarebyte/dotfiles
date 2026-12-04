@@ -5,7 +5,7 @@
 # claude.
 # This is the "provision" phase — it only installs binaries. Populating
 # app plugin state (Neovim + tmux) is a separate lifecycle phase handled by
-# sync-codespace-plugins. Invoked by `make install-codespaces`. Safe to
+# sync-codespace-plugins. Invoked by `script/setup` in Codespaces. Safe to
 # re-run — each tool no-ops if it's already installed and runnable.
 
 set -euo pipefail
