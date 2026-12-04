@@ -12,14 +12,13 @@ node = "latest"
 ruby = { version = "4.0.10", postinstall = "gem install ruby-lsp" }
 rust = "latest"
 stylua = "v2.6.0"
+tree-sitter = "latest"
 "aqua:LuaLS/lua-language-server" = "latest"
 "go:golang.org/x/tools/cmd/goimports" = "latest"
 "go:golang.org/x/tools/gopls" = "latest"
 "npm:@tailwindcss/language-server" = "latest"
-"npm:markdown-toc" = "latest"
 aspire = "latest"
 "npm:cf" = "1.0.0-beta.26"
-uv = "latest"
 
 [settings]
 auto_update = true

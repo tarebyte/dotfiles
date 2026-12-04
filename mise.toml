@@ -1,5 +1,9 @@
-# Repo tasks. CI runs the same ones. Tools come from the environment: stylua
-# from home/.config/mise/config.toml, fish and shellcheck from Homebrew.
+# Repo tasks. CI runs the same ones. shellcheck is pinned here so CI and every
+# Mac run the same version; stylua comes from home/.config/mise/config.toml and
+# fish from Homebrew.
+
+[tools]
+shellcheck = "latest"
 
 [tasks.test]
 description = "shellcheck and the Codespaces tests"

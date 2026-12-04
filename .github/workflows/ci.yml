@@ -20,10 +20,6 @@ jobs:
       - name: Install zsh
         run: sudo apt-get update && sudo apt-get install -y zsh
       - uses: jdx/mise-action@v4
-        with:
-          install: false
-      # shellcheck is the runner's preinstalled copy. It trails Homebrew's, so a
-      # local `mise run test` is the stricter check.
       - run: mise run test
   fish:
     runs-on: ubuntu-latest

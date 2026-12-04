@@ -76,20 +76,18 @@ Shell features usually need both `config.fish` and `codespaces/shellrc`. Per-hos
 
 Notes:
 
-- The runner's shellcheck is older than Homebrew's, so a local `mise run test` is stricter.
+- shellcheck comes from the repo's `mise.toml`, so CI and every Mac run the same version.
 - The `lua` job reads the stylua version from `home/.config/mise/config.toml`. Moving that file requires a CI change. A new stylua major version may reformat files; commit the reflow in the same change.
 - To add a validator, add a `lint:*` task that finds files with `git ls-files`, add it to `lint`'s `depends`, and call it from CI.
 - CI checks only the dotfiles part of `bootstrap.toml`. Run `mise bootstrap --dry-run` on a Mac after editing the rest.
 
 ## Tools: mise or Homebrew
 
-Homebrew owns every package; mise does not install them, because Homebrew can't see casks that mise installs. The rule is "does Neovim invoke it?" If yes, declare it in `home/.config/mise/config.toml`, because Mason is disabled and a server missing from mise never attaches. Otherwise use the Brewfile.
+mise owns language runtimes, every tool Neovim invokes, and tools Homebrew does not have (`aspire`, `npm:cf`). Declare those in `home/.config/mise/config.toml`; Mason is disabled, so a server missing from mise never attaches. Everything else goes in the Brewfile, because Homebrew can't see packages that mise installs.
 
 - **Per-Mac packages** sit in an `if mise_env.include?("personal")` block in the Brewfile. Each Mac picks its environment in untracked `~/.config/mise/miserc.local.toml`, written by `MISE_ENV=personal script/setup`. A Mac without it skips those packages, and `brew bundle cleanup --force` there would uninstall them.
 - **`HOMEBREW_BUNDLE_FILE_GLOBAL`** is set by fish. Setting `XDG_CONFIG_HOME` instead would move lazygit's config. `bootstrap.toml` passes `--file`, because fish has not run on a first setup.
 - **`ruby-lsp`** comes from a `postinstall` hook on `ruby`, because the `gem` backend's isolated `GEM_HOME` can't see `ruby-lsp-rails`. Reinstalling ruby with `--force` discards hand-installed gems.
-- **`tree-sitter`** breaks the rule: it comes from Homebrew (`tree-sitter` and `tree-sitter-cli`). If you move it to mise, delete both Brewfile lines in the same change.
-- **`harper`** is in both. The Brewfile's copy provides `harper-cli`.
 - **PATH order:** `config.fish` activates `~/.local/bin/mise` after the Homebrew block, so in fish a mise tool wins. In GUI apps and other shells the Homebrew copy wins. Debug with `mise which <tool>` and `type -a <tool>`. mise's `rust` puts `~/.cargo/bin` first, so a `cargo install`ed binary can shadow a mise pin.
 
 ## Neovim
