@@ -1,8 +1,4 @@
-function refresh_github_token --description "Refresh the cached GITHUB_TOKEN from the gh keyring"
-    # Cache path is also referenced by github_token and by the startup fast path
-    # in ~/.config/fish/local_env.fish. Change it in all three.
-    set -l cache $HOME/.cache/gh-token
-
+function refresh_github_token --description "Export GITHUB_TOKEN from the gh keyring"
     if not command -q gh
         echo "refresh_github_token: gh is not installed" >&2
         return 1
@@ -18,13 +14,6 @@ function refresh_github_token --description "Refresh the cached GITHUB_TOKEN fro
         echo "refresh_github_token: no keyring credential found" >&2
         echo "  run: gh auth login -s read:packages" >&2
         return 1
-    end
-
-    mkdir -p (dirname $cache)
-    # Subshell so the umask applies only to creating the cache file.
-    begin
-        umask 077
-        printf '%s\n' $token >$cache
     end
 
     set -gx GITHUB_TOKEN $token

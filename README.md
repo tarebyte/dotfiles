@@ -54,7 +54,7 @@ Select this repository as your [dotfiles repository](https://docs.github.com/en/
 | `mise bootstrap status` | Show what differs from the config. |
 | `brew bundle --global` | Install the packages in the Brewfile. |
 | `brew bundle cleanup --global` | List installed packages that the Brewfile does not declare. |
-| `brewup` | Upgrade Homebrew packages. |
+| `brewup` | Abbreviation for `brew bundle --global`, which installs and upgrades the Brewfile's packages. |
 | `mise run test` | Run shell checks and functional tests. |
 | `mise run lint` | Check fish syntax and Lua formatting. |
 

@@ -1,10 +1,4 @@
-# https://github.com/Homebrew/install/blob/abe5c4fe830cf6c36d1916b9eaac3ee818c949b8/uninstall.sh#L68-L73
-switch (uname -m)
-    case arm64
-        set -gx HOMEBREW_PREFIX /opt/homebrew
-    case "*"
-        set -gx HOMEBREW_PREFIX /usr/local
-end
+set -gx HOMEBREW_PREFIX /opt/homebrew
 
 fish_config theme choose catppuccin-mocha
 
@@ -16,7 +10,6 @@ if test -d $HOMEBREW_PREFIX
     set -gx HOMEBREW_CELLAR "$HOMEBREW_PREFIX/Cellar"
     set -gx HOMEBREW_REPOSITORY $HOMEBREW_PREFIX
 
-    set -q PATH; or set PATH ''
     fish_add_path -gp "$HOMEBREW_PREFIX/bin" "$HOMEBREW_PREFIX/sbin"
     set -q MANPATH; or set MANPATH ''
     set -gx MANPATH "$HOMEBREW_PREFIX/share/man" $MANPATH
@@ -36,8 +29,6 @@ set -gx HOMEBREW_BUNDLE_FILE_GLOBAL $HOME/.config/homebrew/Brewfile
 
 set -gx FZF_DEFAULT_OPTS_FILE $HOME/.config/fzf/config
 set -gx FZF_DEFAULT_COMMAND "rg --files --hidden --follow --no-messages --glob '!.git/*'"
-set -gx FZF_CTRL_T_COMMAND $FZF_DEFAULT_COMMAND
-set -gx FZF_TMUX 1
 
 # fzf.fish, cloned by mise ([bootstrap.repos] in mise/conf.d/bootstrap.toml).
 set -l fzf_fish $HOME/.local/share/fzf.fish
@@ -50,17 +41,9 @@ end
 set -gx ITERM_ENABLE_SHELL_INTEGRATION_WITH_TMUX YES
 set -gx OBJC_DISABLE_INITIALIZE_FORK_SAFETY YES
 
-if test (uname -s) = Darwin
-    set -gx SSH_AUTH_SOCK "$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
-end
+set -gx SSH_AUTH_SOCK "$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
 
 set -gx PROJECTS $HOME/src
-
-# The repo root is four levels above this file's real path,
-# <repo>/home/.config/fish/config.fish.
-set -l _config_real (realpath (status filename))
-set -gx DOTFILES (dirname (dirname (dirname (dirname $_config_real))))
-set -e _config_real
 
 test -f "$HOME/.config/fish/local_env.fish"; and source $HOME/.config/fish/local_env.fish
 
@@ -96,6 +79,7 @@ abbr -ag lg lazygit
 abbr -ag ":e" $EDITOR
 abbr -ag "+x" "chmod u+x"
 abbr -ag j z
+abbr -ag brewup brew bundle --global
 
 alias ls "ls -GpF"
 alias vi $EDITOR
