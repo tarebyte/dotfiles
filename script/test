@@ -858,15 +858,9 @@ test_codespace_links_and_git_config() {
     compgen -G "$home/.config/nvim.backup.*" > /dev/null \
 	|| { echo "existing nvim config was not moved aside"; exit 1; }
 
-    local config="$home/.config/git/config"
-    if git config --file "$config" --get-regexp '^(user|include)\.' >/dev/null; then
-	echo "[user] and [include] should be removed"
-	exit 1
-    fi
-    [ "$(git config --file "$config" --get commit.gpgsign)" = "false" ] \
-	|| { echo "gpgsign should be false"; exit 1; }
-    git config --file "$config" --get alias.co >/dev/null \
-	|| { echo "aliases should be present"; exit 1; }
+    local config="$home/.config/git/config" template="$REPO_ROOT/templates/git-config.tmpl"
+    [ "$(git config --file "$config" --list)" = "$(git config --file "$template" --get-regexp '^alias\.' | sed 's/ /=/')" ] \
+	|| { echo "git config should hold exactly the template's aliases"; git config --file "$config" --list; exit 1; }
 }
 
 test_codespace_rc_files_idempotent() {

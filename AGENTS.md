@@ -2,7 +2,7 @@
 
 Personal dotfiles. On macOS they are managed with **GNU stow**: the packages `common/` and `darwin/` mirror `$HOME`, and files use their real names (no `dot_` prefix). Repo-management files (`README.md`, `AGENTS.md`, `LICENSE`, `script/`, `Makefile`, `templates/`, `codespaces/`) sit outside every package, so stow never touches them.
 
-Codespaces do not use stow, make, or mise. `script/setup-codespace` links a few files from `common/` (Neovim, tmux, git ignore, ctags) and makes bash and zsh source `codespaces/shellrc`. Codespaces get no fish, Starship, or Claude Code files.
+Codespaces do not use stow, make, or mise. `script/setup-codespace` links a few files from `common/` (Neovim, tmux, git ignore, ctags), writes a git config with only your aliases, and makes bash and zsh source `codespaces/shellrc`. Codespaces get no fish, Starship, or Claude Code files.
 
 ## Commands
 
@@ -66,7 +66,7 @@ Git config is the one dotfile that **isn't** stow-symlinked. VS Code Dev Contain
 
 Older identity locations and formats are migrated automatically on the next render.
 
-**Codespaces:** Codespaces injects its own `~/.gitconfig` with identity and a credential helper. `setup-git-config` is not used there. `script/setup-codespace` copies the template, strips `[user]`, sets `commit.gpgsign = false`, and drops the `config.darwin` include. It never prompts, so an unattended bootstrap can't hang.
+**Codespaces:** `setup-git-config` is not used there. `script/setup-codespace` writes `~/.config/git/config` with only the `[alias]` entries from the template. The Codespace supplies identity (in `/etc/gitconfig`), signing, credentials, and every other setting. `~/.config/git/ignore` is still linked, because `gh-prepare` creates files it ignores.
 
 ### Edit flow
 

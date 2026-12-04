@@ -3,9 +3,9 @@
 # script/setup-codespace
 #
 # Configure a Codespace without stow: link the few configs that Neovim, tmux,
-# git, and ctags read, write a git config, and make bash and zsh source
-# codespaces/shellrc. Tool installs and plugin syncs are separate scripts;
-# script/setup runs all three. Safe to re-run.
+# git, and ctags read, write a git config with only your aliases, and make
+# bash and zsh source codespaces/shellrc. Tool installs and plugin syncs are
+# separate scripts; script/setup runs all three. Safe to re-run.
 
 set -euo pipefail
 
@@ -27,13 +27,14 @@ link common/.tmux.conf         .tmux.conf
 link common/.config/git/ignore .config/git/ignore
 link common/.ctags.d           .ctags.d
 
-# Codespaces injects ~/.gitconfig with identity and credentials, so drop
-# [user] and the macOS-only include, and turn off SSH signing.
+# Only the aliases. The Codespace sets identity, signing, credentials, and
+# everything else in its own config files.
 git_config="$HOME/.config/git/config"
-cp "$REPO_ROOT/templates/git-config.tmpl" "$git_config"
-git config --file "$git_config" --remove-section user
-git config --file "$git_config" --remove-section include
-git config --file "$git_config" commit.gpgsign false
+rm -f "$git_config"
+git config --file "$REPO_ROOT/templates/git-config.tmpl" --get-regexp '^alias\.' |
+	while read -r key value; do
+		git config --file "$git_config" "$key" "$value"
+	done
 
 source_line="export DOTFILES=\"$REPO_ROOT\"; . \"\$DOTFILES/codespaces/shellrc\""
 for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
