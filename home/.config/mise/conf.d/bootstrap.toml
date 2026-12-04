@@ -16,9 +16,21 @@ prompt = "SSH signing public key (ssh-ed25519 AAAA...)"
 required = "Run `mise vars prompt` to set git_signingkey"
 
 [dotfiles]
-# Links each file Git tracks under home/ into $HOME and keeps real
-# directories, so runtime writes such as fish_variables stay out of the repo.
-"~" = { source = "~/src/tarebyte/dotfiles/home", mode = "symlink-each", manifest = "git" }
+# One entry per top-level item in home/. A single "~" entry works but makes
+# mise walk all of $HOME, ~/Library included, which takes about 30 seconds.
+# symlink-each links each file Git tracks and keeps real directories, so
+# runtime writes such as fish_variables stay out of the repo.
+# Add an entry here when you add a new top-level item to home/.
+"~/.bin" = { source = "~/src/tarebyte/dotfiles/home/.bin", mode = "symlink-each", manifest = "git" }
+"~/.claude" = { source = "~/src/tarebyte/dotfiles/home/.claude", mode = "symlink-each", manifest = "git" }
+"~/.config" = { source = "~/src/tarebyte/dotfiles/home/.config", mode = "symlink-each", manifest = "git" }
+"~/.ctags.d" = { source = "~/src/tarebyte/dotfiles/home/.ctags.d", mode = "symlink-each", manifest = "git" }
+"~/.ssh" = { source = "~/src/tarebyte/dotfiles/home/.ssh", mode = "symlink-each", manifest = "git" }
+"~/.dircolors" = "~/src/tarebyte/dotfiles/home/.dircolors"
+"~/.gemrc" = "~/src/tarebyte/dotfiles/home/.gemrc"
+"~/.pryrc" = "~/src/tarebyte/dotfiles/home/.pryrc"
+"~/.rubocop.yml" = "~/src/tarebyte/dotfiles/home/.rubocop.yml"
+"~/.tmux.conf" = "~/src/tarebyte/dotfiles/home/.tmux.conf"
 # A real file, not a symlink: Dev Containers copy it verbatim and skip [include].
 "~/.config/git/config" = { source = "~/src/tarebyte/dotfiles/templates/git-config.tmpl", mode = "template" }
 "~/.config/local/git/allowed_signers" = { source = "~/src/tarebyte/dotfiles/templates/allowed_signers.tmpl", mode = "template" }
@@ -87,4 +99,4 @@ run_at_load = true
 pre-defaults = "mkdir -p ~/Pictures/Screenshots"
 # Dock reads hot corners at launch; SystemUIServer caches the screenshot folder.
 post-defaults = "killall Dock SystemUIServer || true"
-post-tools = "fish -c 'curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher && fisher update'"
+post-tools = "/opt/homebrew/bin/fish -c 'curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher && fisher update'"

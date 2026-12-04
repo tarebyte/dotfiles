@@ -23,7 +23,7 @@ Run `script/test` after any script edit.
 
 Editing `~/.config/fish/config.fish` edits `home/.config/fish/config.fish` through its symlink, so `git diff` shows the change at once.
 
-The `"~"` dotfiles entry uses `mode = "symlink-each"`, which creates real directories and links each file, so runtime writes such as `fish_variables` or fisher's `conf.d/` land in `$HOME`, not in the repo. `manifest = "git"` deploys only files Git tracks, so `.gitignore` is the only ignore list. mise refuses to replace a real file that is in the way; move it aside or pass `--force`.
+`[dotfiles]` has one entry per top-level item in `home/`, not one `"~"` entry, because mise walks the whole target and `~` includes `~/Library` (about 30 seconds). The directory entries use `mode = "symlink-each"`, which creates real directories and links each file, so runtime writes such as `fish_variables` or fisher's `conf.d/` land in `$HOME`, not in the repo. `manifest = "git"` deploys only files Git tracks, so `.gitignore` is the only ignore list. mise refuses to replace a real file that is in the way; move it aside or pass `--force`.
 
 **Don't test bootstrap in a sandbox with a separate `MISE_DATA_DIR` while your real `~/.local/share/mise/shims` is on PATH.** A `--dry-run` there installed Go, and the `go:` tools looped through the real shim until the Mac ran out of processes. Use `mise dot apply` in a sandbox, or `mise bootstrap --dry-run` against the real config.
 
@@ -135,7 +135,7 @@ Wrong tool version? Compare `mise which <tool>` with `type -a <tool>`. mise's `r
 
 ## Adding a file
 
-1. Put it in `home/`. A file in `home/` reaches Codespaces only if `script/setup-codespace` links it.
+1. Put it in `home/`. A file in `home/` reaches Codespaces only if `script/setup-codespace` links it. A new top-level item in `home/` also needs its own entry in `[dotfiles]`.
 2. Use the real filename. Mark executables with `git update-index --chmod=+x path`.
 3. `git add` it, because mise links only files Git tracks, then run `mise dot apply`.
 
