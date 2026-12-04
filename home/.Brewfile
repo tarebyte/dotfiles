@@ -4,7 +4,7 @@
 
 # This Mac's environment ("personal" or "work"), from ~/.config/dotfiles/env,
 # which mise renders from the dotfiles_env var.
-brew_env = File.read(File.expand_path("~/.config/dotfiles/env")).strip rescue ""
+dotfiles_env = File.read(File.expand_path("~/.config/dotfiles/env")).strip rescue ""
 
 brew "bat"
 brew "diff-so-fancy"
@@ -41,8 +41,8 @@ cask "orbstack"
 cask "raycast"
 cask "spotify"
 
-# Per-Mac packages. Add an `if brew_env == "work"` block the same way.
-if brew_env == "personal"
+# Per-Mac packages. Add an `if dotfiles_env == "work"` block the same way.
+if dotfiles_env == "personal"
   brew "mariadb"
   brew "postgresql@18"
   cask "calibre"

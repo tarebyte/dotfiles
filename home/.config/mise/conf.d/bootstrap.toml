@@ -1,5 +1,3 @@
-# vi: ft=toml
-#
 # macOS machine setup: `mise bootstrap` applies all of it, and
 # `mise dot apply` applies only [dotfiles]. Codespaces never read this file.
 
@@ -65,12 +63,9 @@ args = ["property", "--set", '{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc
 run_at_load = true
 
 [bootstrap.hooks]
-# Homebrew owns packages, listed in ~/.config/homebrew/Brewfile. --file names
-# it, because the first run comes from script/setup, before fish sets
-# HOMEBREW_BUNDLE_FILE_GLOBAL.
-# brew bundle installs what is missing and upgrades the rest. It runs before
+# Homebrew owns packages, listed in ~/.Brewfile. brew bundle installs what is missing and upgrades the rest. It runs before
 # the login shell step, which needs fish.
-pre-user = "brew bundle --file ~/.config/homebrew/Brewfile"
+pre-user = "brew bundle --global"
 # Screenshot folder. A hook, not [bootstrap.settings.macos.defaults], because
 # mise writes defaults values as written and would need /Users/<name>.
 pre-defaults = "mkdir -p ~/Pictures/Screenshots && defaults write com.apple.screencapture location -string ~/Pictures/Screenshots && defaults write com.apple.screencapture location-screenshot -string ~/Pictures/Screenshots"

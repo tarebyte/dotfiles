@@ -17,7 +17,7 @@ Run `mise run test` after editing a script, and `mise run lint` after editing fi
 | `mise bootstrap` | Apply everything. Safe to re-run, and also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer. |
 | `mise dot apply` | Apply only the dotfiles: links, the git config, `allowed_signers`, and the shared Claude Code settings. Run it after adding a file to `home/` or editing a template. |
 | `mise bootstrap status`, `mise dot status` | Show what differs from the config. |
-| `brew bundle --global` | Install packages after editing `home/.config/homebrew/Brewfile`. `brew bundle cleanup --global` previews removals; `--force` removes them. |
+| `brew bundle --global` | Install packages after editing `home/.Brewfile`. `brew bundle cleanup --global` previews removals; `--force` removes them. |
 | `mise vars prompt` | Ask for the per-Mac vars (`dotfiles_env`, `git_email`, `git_signingkey`) that have no saved answer. |
 
 Don't test bootstrap in a sandbox with its own `MISE_DATA_DIR` while the real `~/.local/share/mise/shims` is on PATH. A `--dry-run` there installed Go, and the `go:` tools looped through the real shim until the Mac ran out of processes. Use `mise dot apply` in a sandbox, or `mise bootstrap --dry-run` against the real config.
@@ -82,8 +82,8 @@ Shell features usually need both `config.fish` and `codespaces/shellrc`. Per-hos
 
 Notes:
 
-- shellcheck comes from the repo's `mise.toml`, so CI and every Mac run the same version.
-- The `lua` job reads the stylua version from `home/.config/mise/config.toml`. Moving that file requires a CI change. A new stylua major version may reformat files; commit the reflow in the same change.
+- shellcheck and stylua come from the repo's `mise.toml`, so CI and every Mac run the same version.
+- stylua is pinned in both the repo's `mise.toml` (for CI) and `home/.config/mise/config.toml` (for Neovim). Bump both together. A new stylua major version may reformat files; commit the reflow in the same change.
 - To add a validator, add a `lint:*` task that finds files with `git ls-files`, add it to `lint`'s `depends`, and call it from CI.
 - CI checks only the dotfiles part of `bootstrap.toml`. Run `mise bootstrap --dry-run` on a Mac after editing the rest.
 
@@ -91,8 +91,7 @@ Notes:
 
 mise owns language runtimes, every tool Neovim invokes, and tools Homebrew does not have (`npm:cf`). Declare those in `home/.config/mise/config.toml`; Mason is disabled, so a server missing from mise never attaches. Everything else goes in the Brewfile, because Homebrew can't see packages that mise installs.
 
-- **Per-Mac packages** sit in an `if brew_env == "personal"` block in the Brewfile. Each Mac names its environment in the `dotfiles_env` mise var, which `mise dot apply` renders into `~/.config/dotfiles/env`. A Mac set to `work` skips those packages, and `brew bundle cleanup --force` there would uninstall them.
-- **`HOMEBREW_BUNDLE_FILE_GLOBAL`** is set by fish. Setting `XDG_CONFIG_HOME` instead would move lazygit's config. `bootstrap.toml` passes `--file`, because fish has not run on a first setup.
+- **Per-Mac packages** sit in an `if dotfiles_env == "personal"` block in the Brewfile. Each Mac names its environment in the `dotfiles_env` mise var, which `mise dot apply` renders into `~/.config/dotfiles/env`. A Mac set to `work` skips those packages, and `brew bundle cleanup --force` there would uninstall them.
 - **`ruby-lsp`** comes from a `postinstall` hook on `ruby`, because the `gem` backend's isolated `GEM_HOME` can't see `ruby-lsp-rails`. Reinstalling ruby with `--force` discards hand-installed gems.
 - **PATH order:** `config.fish` activates `~/.local/bin/mise` after the Homebrew block, so in fish a mise tool wins. In GUI apps and other shells the Homebrew copy wins. Debug with `mise which <tool>` and `type -a <tool>`. mise's `rust` puts `~/.cargo/bin` first, so a `cargo install`ed binary can shadow a mise pin.
 

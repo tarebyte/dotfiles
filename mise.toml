@@ -1,9 +1,10 @@
-# Repo tasks. CI runs the same ones. shellcheck is pinned here so CI and every
-# Mac run the same version; stylua comes from home/.config/mise/config.toml and
-# fish from Homebrew.
+# Repo tasks. CI runs the same ones. shellcheck and stylua come from here so CI
+# and every Mac run the same version; fish comes from Homebrew. Keep stylua in
+# step with home/.config/mise/config.toml, which Neovim uses.
 
 [tools]
 shellcheck = "latest"
+stylua = "v2.6.0"
 
 [tasks.test]
 description = "shellcheck and the Codespaces tests"

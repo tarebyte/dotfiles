@@ -30,7 +30,7 @@ My macOS and GitHub Codespaces dotfiles. On macOS they are managed with [mise](h
 
 ### macOS
 
-This setup is personal. It makes fish the login shell, changes macOS preferences, and installs every app in the Brewfile. If you are not me, fork the repository and read `home/.config/homebrew/Brewfile` and `home/.config/mise/conf.d/bootstrap.toml` first.
+This setup is personal. It makes fish the login shell, changes macOS preferences, and installs every app in the Brewfile. If you are not me, fork the repository and read `home/.Brewfile` and `home/.config/mise/conf.d/bootstrap.toml` first.
 
 ```sh
 git clone https://github.com/tarebyte/dotfiles ~/src/tarebyte/dotfiles && cd ~/src/tarebyte/dotfiles && ./script/setup
@@ -67,7 +67,7 @@ Run `mise trust` in the repository once on each Mac before you use `mise run`.
 | Git config | `home/.config/git/config` | `mise dot apply` |
 | Git email or signing key | `mise vars git_email=...` or `mise vars git_signingkey=...` | `mise dot apply` |
 | A dotfile | the file under `home/`; `git add` a new one, because mise links only tracked files | `mise dot apply` |
-| Homebrew packages | `home/.config/homebrew/Brewfile`; per-Mac packages go in an environment block such as `personal` | `brew bundle --global` |
+| Homebrew packages | `home/.Brewfile`; per-Mac packages go in an environment block such as `personal` | `brew bundle --global` |
 | Machine setup: links, preferences, and hooks | `home/.config/mise/conf.d/bootstrap.toml` | `mise bootstrap` |
 | Codespaces tools | `codespaces/mise.toml` | `script/install-codespace-tools` |
 | Codespaces links | `script/setup-codespace` | `script/setup-codespace` |

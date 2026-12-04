@@ -23,9 +23,6 @@ end
 
 set -gx BAT_THEME ansi
 set -gx EDITOR nvim
-# `brew bundle --global` reads the Brewfile mise links here. Not XDG_CONFIG_HOME,
-# which would move lazygit's config out of ~/Library/Application Support.
-set -gx HOMEBREW_BUNDLE_FILE_GLOBAL $HOME/.config/homebrew/Brewfile
 
 set -gx FZF_DEFAULT_OPTS_FILE $HOME/.config/fzf/config
 set -gx FZF_DEFAULT_COMMAND "rg --files --hidden --follow --no-messages --glob '!.git/*'"

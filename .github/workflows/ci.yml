@@ -39,16 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: jdx/mise-action@v4
-        with:
-          install: false
-      # stylua's version is pinned only in home/.config/mise/config.toml. Install
-      # just that tool, and keep `mise run` from installing the rest of the file.
-      - env:
-          MISE_GLOBAL_CONFIG_FILE: home/.config/mise/config.toml
-          MISE_TASK_RUN_AUTO_INSTALL: "false"
-        run: |
-          mise install stylua
-          mise run lint:lua
+      - run: mise run lint:lua
   # Applies the [dotfiles] part of bootstrap.toml into a throwaway HOME, so a
   # bad entry fails here and not on the next Mac. mise only warns about an
   # entry or group it ignores, so a WARN line fails the job. The clone path
@@ -74,7 +65,7 @@ jobs:
           if grep WARN "$RUNNER_TEMP/apply.log"; then exit 1; fi
           grep -q ci@example.com "$HOME/.config/git/config"
           [ "$(cat "$HOME/.config/dotfiles/env")" = work ]
-          ruby -c "$HOME/.config/homebrew/Brewfile"
+          ruby -c "$HOME/.Brewfile"
   codespace-tools:
     runs-on: ubuntu-latest
     permissions:
@@ -97,8 +88,10 @@ jobs:
       - name: Run the Codespaces setup
         shell: bash  # -eo pipefail, so the installer's exit status counts
         run: |
-          script/setup-codespace
-          script/install-codespace-tools | tee "$RUNNER_TEMP/install.log"
+          CODESPACES=1 script/setup | tee "$RUNNER_TEMP/install.log"
+          # gh csd watches these markers.
+          [ -e "$HOME/.local/state/gh-csd/setup-ready" ]
+          [ -e "$HOME/.local/state/gh-csd/setup-complete" ]
           # Plugin and parser failures only warn, so fail the job on them here.
           ! grep '⚠' "$RUNNER_TEMP/install.log"
           # The image's ripgrep was kept, so no rg link shadows it.
