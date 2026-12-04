@@ -14,7 +14,7 @@ export BAT_THEME="ansi"
 export PROJECTS="$HOME/src"
 export RUBY_DEBUG=1
 
-export FZF_DEFAULT_OPTS_FILE="$DOTFILES/common/.config/fzf/config"
+export FZF_DEFAULT_OPTS_FILE="$DOTFILES/home/.config/fzf/config"
 export FZF_DEFAULT_COMMAND="rg --files --hidden --follow --no-messages --glob '!.git/*'"
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 export FZF_TMUX=1

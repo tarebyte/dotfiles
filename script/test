@@ -239,7 +239,7 @@ test_stow_local_ignore_runtime_state() {
     set -e
     make_stow_sandbox_repo "$sandbox"
     mkdir -p "$sandbox/repo/pkg/.config/nvim" "$sandbox/home/.config/nvim"
-    cp "$REPO_ROOT/common/.stow-local-ignore" "$sandbox/repo/pkg/"
+    cp "$REPO_ROOT/home/.stow-local-ignore" "$sandbox/repo/pkg/"
     echo "pkg/.config/nvim/lazy-lock.json" > "$sandbox/repo/.gitignore"
     (
 	cd "$sandbox/repo"
@@ -847,13 +847,13 @@ test_codespace_links_and_git_config() {
     HOME="$sandbox/home" "$REPO_ROOT/script/setup-codespace" > /dev/null
 
     local home="$sandbox/home"
-    [ "$(readlink "$home/.config/nvim")" = "$REPO_ROOT/common/.config/nvim" ] \
+    [ "$(readlink "$home/.config/nvim")" = "$REPO_ROOT/home/.config/nvim" ] \
 	|| { echo "nvim config not linked"; exit 1; }
-    [ "$(readlink "$home/.tmux.conf")" = "$REPO_ROOT/common/.tmux.conf" ] \
+    [ "$(readlink "$home/.tmux.conf")" = "$REPO_ROOT/home/.tmux.conf" ] \
 	|| { echo "tmux config not linked"; exit 1; }
-    [ "$(readlink "$home/.config/git/ignore")" = "$REPO_ROOT/common/.config/git/ignore" ] \
+    [ "$(readlink "$home/.config/git/ignore")" = "$REPO_ROOT/home/.config/git/ignore" ] \
 	|| { echo "git ignore not linked"; exit 1; }
-    [ "$(readlink "$home/.ctags.d")" = "$REPO_ROOT/common/.ctags.d" ] \
+    [ "$(readlink "$home/.ctags.d")" = "$REPO_ROOT/home/.ctags.d" ] \
 	|| { echo "ctags config not linked"; exit 1; }
     compgen -G "$home/.config/nvim.backup.*" > /dev/null \
 	|| { echo "existing nvim config was not moved aside"; exit 1; }

@@ -22,10 +22,10 @@ link() {
 	ln -sfn "$src" "$target"
 }
 
-link common/.config/nvim       .config/nvim
-link common/.tmux.conf         .tmux.conf
-link common/.config/git/ignore .config/git/ignore
-link common/.ctags.d           .ctags.d
+link home/.config/nvim       .config/nvim
+link home/.tmux.conf         .tmux.conf
+link home/.config/git/ignore .config/git/ignore
+link home/.ctags.d           .ctags.d
 
 # Only the aliases and the diff-so-fancy pager with its colors. The Codespace
 # sets identity, signing, credentials, and everything else in its own config.

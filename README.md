@@ -43,7 +43,7 @@ Re-run `make install` at any time to apply changes or repair the installation.
   vault, copy `templates/1password-ssh-agent.toml.example` to
   `~/.config/1Password/ssh/agent.toml` and select that machine's item and vault.
 - Put machine-local Fish environment variables in `~/.config/fish/local_env.fish`.
-- Add cross-platform files under `common/`, macOS files under `darwin/`, and Codespaces files under `codespaces/`.
+- Add macOS files under `home/` and Codespaces files under `codespaces/`.
 
 Implementation details and contributor guidance are in [AGENTS.md](AGENTS.md).
 

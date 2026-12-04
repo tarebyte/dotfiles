@@ -72,7 +72,7 @@ echo
 
 # -------------------------
 # Mason is disabled in the Neovim config, so these come from mise
-# (common/.config/mise/config.toml) — `make mise` installs them.
+# (home/.config/mise/config.toml) — `make mise` installs them.
 echo "Language servers:"
 check_cmd lua-language-server
 check_cmd harper-ls

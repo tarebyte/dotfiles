@@ -46,7 +46,7 @@ end
 set -gx PROJECTS $HOME/src
 
 # DOTFILES resolves from this file's own real path — config.fish is
-# stowed from <repo>/common/.config/fish/config.fish, so four dirname
+# stowed from <repo>/home/.config/fish/config.fish, so four dirname
 # levels above the resolved path is the repo root. Works whether the
 # repo lives at ~/.dotfiles, ~/src/tarebyte/dotfiles, or anywhere else.
 set -l _config_real (realpath (status filename))

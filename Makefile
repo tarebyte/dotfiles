@@ -14,7 +14,7 @@ STOW := stow --no-folding
 # Every target in this file is phony — all real work lives in script/
 # and this Makefile is just a dispatcher. If you add a new target,
 # list it in .PHONY below.
-.PHONY: install install-darwin sync-codespace-plugins stow-common
+.PHONY: install install-darwin sync-codespace-plugins stow-home
 .PHONY: setup-git-config regen-git-config macos-preferences
 .PHONY: brew fisher mise doctor test clean
 
@@ -25,7 +25,7 @@ STOW := stow --no-folding
 
 # Platform-conditional prerequisites, composed at parse time. Under
 # .NOTPARALLEL, prerequisites run left-to-right in the order listed,
-# so `install`'s chain is: setup-git-config → stow-common → extras.
+# so `install`'s chain is: setup-git-config → stow-home → extras.
 EXTRA_INSTALL :=
 ifeq ($(UNAME),Darwin)
 EXTRA_INSTALL += install-darwin
@@ -35,19 +35,19 @@ endif
 # the stowed global config is available before runtimes are installed.
 # The script installs the official mise release on macOS and guard-skips on
 # other hosts where mise is unavailable.
-install: setup-git-config stow-common $(EXTRA_INSTALL) mise
+install: setup-git-config stow-home $(EXTRA_INSTALL) mise
 
-stow-common:
-	./script/stow-package common
+stow-home:
+	./script/stow-package home
 
-# Assumes setup-git-config + stow-common have already run (i.e. was
+# Assumes setup-git-config + stow-home have already run (i.e. was
 # invoked via `make install`). Safe to re-run as a standalone repair
 # workflow — the script is idempotent.
 install-darwin:
 	./script/install-darwin
 
 # Apply macOS defaults and reload preference-related LaunchAgents. This is
-# also run by install-darwin after the darwin package has been stowed.
+# also run by install-darwin.
 macos-preferences:
 	./script/apply-macos-preferences
 
@@ -99,7 +99,4 @@ test:
 # stowed (modern stow is a no-op in that case, but older versions and
 # some edge cases error).
 clean:
-	-$(STOW) -D -t $$HOME common
-ifeq ($(UNAME),Darwin)
-	-$(STOW) -D -t $$HOME darwin
-endif
+	-$(STOW) -D -t $$HOME home

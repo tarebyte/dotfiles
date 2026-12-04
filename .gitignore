@@ -2,20 +2,20 @@
 # configured with --no-folding (see Makefile) so these writes should land
 # in real $HOME paths, not here — but we ignore them defensively in case
 # a file ever leaks back into a stow package. Keep these paths synchronized
-# with common/.stow-local-ignore so Git and Stow ignore the same state.
+# with home/.stow-local-ignore so Git and Stow ignore the same state.
 
 # Fish universal variables and fisher-installed plugin state.
-common/.config/fish/fish_variables
-common/.config/fish/conf.d/
-common/.config/fish/completions/
+home/.config/fish/fish_variables
+home/.config/fish/conf.d/
+home/.config/fish/completions/
 
 # Machine-local env (secrets, per-host overrides). Only the tracked
 # .example template belongs in the repo — never a real copy.
-common/.config/fish/local_env.fish
+home/.config/fish/local_env.fish
 
 # fzf's own state (history, etc.) — config is the only tracked file.
-common/.config/fzf/history
-common/.config/fzf/tmp/
+home/.config/fzf/history
+home/.config/fzf/tmp/
 
 # Ignore lazyvim lock file.
-common/.config/nvim/lazy-lock.json
+home/.config/nvim/lazy-lock.json

@@ -59,7 +59,7 @@ jobs:
           fi
           echo "dir=$(dirname "$config")" >> "$GITHUB_OUTPUT"
       # stylua's version is pinned in exactly one place
-      # (common/.config/mise/config.toml) instead of being duplicated into an
+      # (home/.config/mise/config.toml) instead of being duplicated into an
       # action input. `install: false` then installing one tool by name avoids
       # bootstrapping the whole [tools] table.
       - uses: jdx/mise-action@v4
@@ -67,7 +67,7 @@ jobs:
           install: false
       - name: Check formatting
         env:
-          MISE_GLOBAL_CONFIG_FILE: common/.config/mise/config.toml
+          MISE_GLOBAL_CONFIG_FILE: home/.config/mise/config.toml
         run: |
           mise install stylua
           mise exec -- stylua --check "${{ steps.lua_root.outputs.dir }}"
