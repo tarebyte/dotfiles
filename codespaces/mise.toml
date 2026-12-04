@@ -1,5 +1,5 @@
 # CLI tools for Codespaces. script/install-codespace-tools installs them and
-# links each binary into ~/.local/bin; add a new tool to its TOOLS list too.
+# links each binary into ~/.local/bin.
 # mise is never activated, so it leaves rbenv, the image's runtimes, and
 # project .tool-versions files alone. Keep language runtimes out of this file.
 #

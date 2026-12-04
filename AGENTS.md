@@ -60,7 +60,7 @@ In Codespaces, `script/setup-codespace` writes a git config with only the templa
 
 - `script/setup` touches `~/.local/state/gh-csd/setup-ready` after `setup-codespace` and `setup-complete` after `install-codespace-tools`. The `gh csd` extension watches both.
 - `script/setup-codespace` adds one line to `~/.bashrc` and `~/.zshrc` that sources `codespaces/shellrc`. Keep `shellrc` valid in both bash and zsh. Per-Codespace overrides go in `~/.shellrc.local`.
-- `script/install-codespace-tools` installs `codespaces/mise.toml` and links each binary in its `TOOLS` list into `~/.local/bin`. Add a new tool to both. Keep language runtimes out, so rbenv, the image's runtimes, and project `.tool-versions` files stay in charge.
+- `script/install-codespace-tools` installs `codespaces/mise.toml` and links every executable in each tool's bin directory into `~/.local/bin`. Keep language runtimes out, so rbenv, the image's runtimes, and project `.tool-versions` files stay in charge.
 - Plugin failures print a `⚠` line and do not fail the script, because plugins also install on first launch. CI fails on them.
 - The supported floor is Ubuntu 24.04, because tree-sitter's prebuilt CLI needs its glibc (2.39).
 - Codespaces get no fish, Starship, Homebrew, or Claude Code files, and no language servers, so `lsp.lua` attaches fewer servers there.

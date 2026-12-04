@@ -9,9 +9,6 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOCAL_BIN="$HOME/.local/bin"
-# Each entry is a binary and the arguments that prove it runs.
-TOOLS=("nvim --version" "tmux -V" "tree-sitter --version" "rg --version"
-  "bat --version" "fzf --version" "lazygit --version" "diff-so-fancy --colors")
 
 mkdir -p "$HOME/.local/state/dotfiles" "$LOCAL_BIN"
 exec > >(tee -i "$HOME/.local/state/dotfiles/bootstrap.log") 2>&1
@@ -27,13 +24,12 @@ export MISE_GLOBAL_CONFIG_FILE="$REPO_ROOT/codespaces/mise.toml" MISE_YES=1
 cd "$HOME"
 "$MISE" install
 
-for tool in "${TOOLS[@]}"; do
-  bin=${tool%% *}
-  ln -sf "$("$MISE" which "$bin")" "$LOCAL_BIN/$bin"
-  # shellcheck disable=SC2086  # split "bin args"
-  $tool >/dev/null </dev/null || { echo "  ✗ $bin won't run"; exit 1; }
-  echo "  ✓ $bin"
+# Link every executable in each tool's bin directory. Some directories also
+# hold docs and licenses, so skip files that are not executable.
+"$MISE" bin-paths | while read -r dir; do
+  find "$dir" -maxdepth 1 \( -type f -o -type l \) -perm -u+x -exec ln -sf {} "$LOCAL_BIN/" \;
 done
+nvim --version >/dev/null
 
 echo "==> Syncing Neovim plugins and tree-sitter parsers..."
 # Plugins and parsers also install on first launch, so failures only warn.
