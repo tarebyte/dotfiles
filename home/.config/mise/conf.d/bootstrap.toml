@@ -1,0 +1,90 @@
+# vi: ft=toml
+#
+# macOS machine setup: `mise bootstrap` applies all of it, and
+# `mise dot apply` applies only [dotfiles]. Codespaces never read this file.
+# Sources use the clone path: mise resolves relative paths from the link in
+# ~/.config/mise, not from the repo, so the repo must live at ~/src/tarebyte/dotfiles.
+
+# Per-Mac Git identity, asked for once and kept in $MISE_STATE_DIR/vars.toml.
+# Change one with `mise vars git_email=...`, then run `mise dot apply`.
+[vars.git_email]
+prompt = "Git email"
+required = "Run `mise vars prompt` to set git_email"
+
+[vars.git_signingkey]
+prompt = "SSH signing public key (ssh-ed25519 AAAA...)"
+required = "Run `mise vars prompt` to set git_signingkey"
+
+[dotfiles]
+# Links each file Git tracks under home/ into $HOME and keeps real
+# directories, so runtime writes such as fish_variables stay out of the repo.
+"~" = { source = "~/src/tarebyte/dotfiles/home", mode = "symlink-each", manifest = "git" }
+# A real file, not a symlink: Dev Containers copy it verbatim and skip [include].
+"~/.config/git/config" = { source = "~/src/tarebyte/dotfiles/templates/git-config.tmpl", mode = "template" }
+"~/.config/local/git/allowed_signers" = { source = "~/src/tarebyte/dotfiles/templates/allowed_signers.tmpl", mode = "template" }
+# Claude Code writes machine-specific settings here, so seed it once.
+"~/.claude/settings.json" = { source = "~/src/tarebyte/dotfiles/templates/claude-settings.json", mode = "copy", create_if_missing = true }
+
+[bootstrap.packages]
+"brew:bat" = "latest"
+"brew:container" = "latest"
+"brew:diff-so-fancy" = "latest"
+"brew:fd" = "latest"
+"brew:fish" = "latest"
+"brew:fswatch" = "latest"
+"brew:fzf" = "latest"
+"brew:git" = "latest"
+"brew:git-lfs" = "latest"
+"brew:gh" = "latest"
+"brew:htop" = "latest"
+"brew:imagemagick" = "latest"
+"brew:jq" = "latest"
+"brew:lazygit" = "latest"
+"brew:neovim" = "latest"
+"brew:openssl@4" = "latest"
+"brew:readline" = "latest"
+"brew:ripgrep" = "latest"
+"brew:shellcheck" = "latest"
+"brew:starship" = "latest"
+"brew:tailscale" = "latest"
+"brew:tmux" = "latest"
+"brew:tree-sitter" = "latest"
+"brew:tree-sitter-cli" = "latest"
+"brew:tuicr" = "latest"
+"brew:vale" = "latest"
+"brew:watchman" = "latest"
+"brew:wifi-password" = "latest"
+"brew:zoxide" = "latest"
+"brew-cask:1password-cli" = "latest"
+"brew-cask:calibre" = "latest"
+"brew-cask:dash" = "latest"
+"brew-cask:gpg-suite" = "latest"
+"brew-cask:iterm2" = "latest"
+"brew-cask:protonvpn" = "latest"
+"brew-cask:raycast" = "latest"
+"brew-cask:spotify" = "latest"
+
+[bootstrap.user]
+login_shell = "fish"
+
+# Lock Screen on the bottom-right hot corner.
+[bootstrap.settings.macos.defaults."com.apple.dock"]
+"wvous-br-corner" = 13
+"wvous-br-modifier" = 0
+
+# mise writes defaults values as written, with no ~ or $HOME expansion.
+[bootstrap.settings.macos.defaults."com.apple.screencapture"]
+location = "/Users/tarebyte/Pictures/Screenshots"
+location-screenshot = "/Users/tarebyte/Pictures/Screenshots"
+
+# Caps Lock -> Control. hidutil mappings reset at login, so launchd reapplies it.
+[bootstrap.macos.launchd.agents.keyboard-remapping]
+program = "/usr/bin/hidutil"
+args = ["property", "--set", '{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":30064771129,"HIDKeyboardModifierMappingDst":30064771296}]}']
+run_at_load = true
+
+[bootstrap.hooks]
+pre-defaults = "mkdir -p ~/Pictures/Screenshots"
+# Dock reads hot corners at launch; SystemUIServer caches the screenshot folder.
+post-defaults = "killall Dock SystemUIServer || true"
+post-tools = "fish -c 'curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher && fisher update'"

@@ -4,8 +4,8 @@
 # plugins (lazy.nvim) and compile the tree-sitter parsers listed in the
 # config, then install tmux plugins via TPM. This is the "sync" phase of
 # the lifecycle — distinct from install-codespace-tools, which provisions
-# the binaries. It's idempotent and re-runnable on its own (`make
-# sync-codespace-plugins`) whenever the declared plugin set changes. Every
+# the binaries. It's idempotent and re-runnable on its own
+# (`script/sync-codespace-plugins`) whenever the declared plugin set changes. Every
 # step is non-fatal and guard-skips when a tool or its config is missing,
 # so it never wedges a bootstrap.
 
@@ -49,7 +49,7 @@ nvim_headless() {
 }
 
 # Sync plugins (lazy.nvim) and compile the tree-sitter parsers listed in
-# the config. Runs only when nvim is usable and its config is stowed. Every
+# the config. Runs only when nvim is usable and its config is linked. Every
 # step is non-fatal — a failure here shouldn't fail the whole run, since
 # plugins/parsers also install on first real launch.
 setup_neovim() {

@@ -1,6 +1,6 @@
 # vim:ft=gitconfig
 #
-# macOS-only git config. Stowed as ~/.config/git/config.darwin and
+# macOS-only git config. Linked as ~/.config/git/config.darwin and
 # [include]d from the per-context main config. Never copied into
 # Linux devcontainers, which is correct — osxkeychain doesn't exist
 # there and GPG signing is handled differently.
@@ -11,7 +11,7 @@
 [gpg "ssh"]
   program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
   # Verification half of SSH signing. Generated per-host by
-  # script/setup-git-config from identity.gitconfig, because it maps an email
+  # mise from the git_email and git_signingkey vars, because it maps an email
   # to a signing key and both are per-host values kept out of the repo.
   # Without this, git signs fine but `git log --show-signature` and %G? report
   # "N" on your own commits.

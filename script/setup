@@ -3,7 +3,7 @@
 # Bootstrap entry point. Auto-run by GitHub Codespaces from within the
 # pre-cloned dotfiles directory; run manually on a fresh macOS machine
 # after `git clone`. Codespaces get tools, a few config links, and shell
-# aliases; macOS gets the full stow-based install.
+# aliases; macOS runs `mise bootstrap`.
 #
 # On a fresh Mac:  ./script/setup
 
@@ -30,21 +30,20 @@ if [ "$(uname -s)" != Darwin ]; then
 	exit 1
 fi
 
-# Ensure stow is available before `make install` calls it.
-if ! command -v stow >/dev/null 2>&1; then
-	if ! command -v brew >/dev/null 2>&1; then
-		/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-		# A fresh Homebrew install does NOT put brew on $PATH in
-		# the current shell — it prints "add this to your profile".
-		# Load brew's environment into this script so the next
-		# `brew install` call actually works.
-		if [ -x /opt/homebrew/bin/brew ]; then
-			eval "$(/opt/homebrew/bin/brew shellenv)"
-		elif [ -x /usr/local/bin/brew ]; then
-			eval "$(/usr/local/bin/brew shellenv)"
-		fi
-	fi
-	brew install stow
+if [ "$REPO" != "$HOME/src/tarebyte/dotfiles" ]; then
+	echo "Clone this repo to ~/src/tarebyte/dotfiles; the mise config links from there" >&2
+	exit 1
 fi
 
-make install
+# The mise docs do not say that bootstrap installs Homebrew, so do it here.
+if [ ! -x /opt/homebrew/bin/brew ]; then
+	/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+fi
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
+MISE="$HOME/.local/bin/mise"
+[ -x "$MISE" ] || curl -fsSL https://mise.run | MISE_INSTALL_PATH="$MISE" sh
+
+# Read the config from the repo for this run; [dotfiles] then links it into
+# ~/.config/mise, where every later `mise bootstrap` finds it.
+MISE_CONFIG_DIR="$REPO/home/.config/mise" "$MISE" bootstrap --prompt-vars

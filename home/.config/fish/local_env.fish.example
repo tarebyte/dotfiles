@@ -8,7 +8,7 @@
 # ~/.local/bin.
 #
 # The copy is per-machine and deliberately untracked — `local_env.fish` is
-# listed in the repo's .gitignore so one written inside the stow package can't
+# listed in the repo's .gitignore so one written inside home/ can't
 # be committed by accident. Keep real secrets here or in a keychain, never in
 # a tracked file.
 #

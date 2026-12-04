@@ -17,15 +17,15 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v6
-      - name: Install stow and zsh
-        run: sudo apt-get update && sudo apt-get install -y stow zsh
+      - name: Install zsh
+        run: sudo apt-get update && sudo apt-get install -y zsh
       # shellcheck comes from the platform package manager rather than mise
       # (Homebrew on macOS, the runner image here), so there is nothing to
       # install — ubuntu-latest ships it preinstalled. Its version trails
       # Homebrew's, so a check introduced in a newer shellcheck can fire
-      # locally without failing CI; `make test` locally is the stricter gate.
-      - name: make test
-        run: make test
+      # locally without failing CI; `script/test` locally is the stricter gate.
+      - name: script/test
+        run: script/test
   fish:
     runs-on: ubuntu-latest
     permissions:
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: fish-actions/install-fish@v1
       # Discover every tracked .fish file via git ls-files so moving fish
-      # config between stow packages (or anywhere in the tree) doesn't
+      # config between folders (or anywhere in the tree) doesn't
       # break this job. -n1 invokes fish once per file so a syntax error
       # in any one file propagates through xargs as a nonzero exit.
       - name: Validate fish syntax
@@ -48,7 +48,7 @@ jobs:
       # Locate the directory containing stylua.toml dynamically. stylua
       # walks up from each target file looking for a config, so passing
       # that directory is enough — no hardcoded -f path. Immune to
-      # moving the nvim tree between packages.
+      # moving the nvim tree between folders.
       - name: Find lua project root
         id: lua_root
         run: |
