@@ -12,10 +12,6 @@
 #
 # Everything below is commented out; uncomment only what a given host needs.
 
-# GITHUB_TOKEN normally comes from the gh keyring through the
-# `refresh_github_token` function. Set it here only on a host without gh.
-# set -gx GITHUB_TOKEN ghp_replace_me
-
 # Host-specific network or registry settings.
 # set -gx HTTPS_PROXY http://proxy.internal:3128
 # set -gx NPM_CONFIG_REGISTRY https://registry.internal/

@@ -114,7 +114,6 @@ These choices are intentional:
 
 - There is no fisher. `[bootstrap.repos]` clones fzf.fish to `~/.local/share/fzf.fish` at a pinned tag, and `config.fish` loads it. To update, bump `ref` and run `mise bootstrap repos apply`.
 - Keep the hand-written Homebrew block in `config.fish`. `eval (brew shellenv)` would add a subprocess to every shell start.
-- `refresh_github_token` runs `gh auth token` with `GH_TOKEN` and `GITHUB_TOKEN` unset. Some tools inject a narrow token that would hide the keyring token, which has `read:packages`.
 
 ## tmux
 
