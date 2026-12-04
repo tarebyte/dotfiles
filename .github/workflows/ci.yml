@@ -121,21 +121,14 @@ jobs:
     container:
       image: ${{ matrix.image }}
     env:
-      GH_TOKEN: ${{ github.token }}
+      # mise reads GITHUB_TOKEN for release downloads, avoiding rate limits.
+      GITHUB_TOKEN: ${{ github.token }}
       DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Install base dependencies
         run: |
           apt-get update
           apt-get install -y sudo curl git
-      - name: Install gh CLI
-        run: |
-          curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
-            | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
-          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
-            | tee /etc/apt/sources.list.d/github-cli.list > /dev/null
-          apt-get update
-          apt-get install -y gh
       - name: Install Rust toolchain (glibc < 2.39 uses cargo fallback)
         if: matrix.image != 'ubuntu:24.04'
         run: |
@@ -179,34 +172,3 @@ jobs:
           verify lazygit --version
           verify diff-so-fancy none
           exit "$failed"
-  # Reproduces the Codespaces create race: another process holds the dpkg
-  # lock (unattended-upgrades on first boot) while install-codespace-tools
-  # installs tmux through via_apt. Without DPkg::Lock::Timeout, apt-get fails
-  # at once with "Could not get lock /var/lib/dpkg/lock-frontend".
-  apt-lock:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    container:
-      image: ubuntu:24.04
-    env:
-      DEBIAN_FRONTEND: noninteractive
-    steps:
-      # Clear the package lists afterwards, as some Codespace images ship,
-      # so via_apt must refresh them before it can find tmux.
-      - name: Install base dependencies
-        run: |
-          apt-get update
-          apt-get install -y sudo git python3
-          rm -rf /var/lib/apt/lists/*
-      - uses: actions/checkout@v6
-      # apt takes fcntl locks, so flock(1) would not block it; lockf does.
-      # One step, so the background holder lives while via_apt runs.
-      - name: via_apt while dpkg lock is held
-        shell: bash
-        run: |
-          python3 -c 'import fcntl, time; f = open("/var/lib/dpkg/lock-frontend", "w"); fcntl.lockf(f, fcntl.LOCK_EX); open("/tmp/locked", "w"); time.sleep(30)' &
-          until [ -f /tmp/locked ]; do sleep 0.1; done
-          source <(sed -n '/^via_apt()/,/^}/p' script/install-codespace-tools)
-          via_apt tmux
-          tmux -V

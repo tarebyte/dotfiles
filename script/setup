@@ -12,7 +12,7 @@ set -e
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO"
 
-# Codespaces are configured without stow, make, or mise.
+# Codespaces skip mise bootstrap; mise only installs their CLI tools.
 if [ -n "${CODESPACES:-}" ]; then
 	./script/setup-codespace
 	./script/install-codespace-tools

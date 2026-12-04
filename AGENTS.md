@@ -4,7 +4,7 @@ Personal dotfiles. On macOS, **mise** sets up the whole machine from `home/.conf
 
 The repo must be cloned at `~/src/tarebyte/dotfiles`, the path in `dotfiles.root`; nothing depends on the macOS username. `bootstrap.toml` is itself linked into `~/.config/mise`, and mise resolves relative `source` paths from the link, not from the repo. So `dotfiles.root` points at the clone, and nothing names a `source`. One dotfile group, `[dotfile_groups.home]`, deploys `home/` into `~`. The template and merged files (`.config/git/config`, `.config/local/git/allowed_signers`, `.claude/settings.json`) sit in `home/` too, as `entries` of the group, which cuts them out of its links.
 
-Codespaces do not use mise. `script/setup-codespace` links a few files from `home/` (Neovim, tmux, git ignore, ctags), writes a git config with only your aliases and diff-so-fancy, and makes bash and zsh source `codespaces/shellrc`. Codespaces get no fish, Starship, or Claude Code files.
+Codespaces use mise only to install CLI tools, and never activate it. `script/setup-codespace` links a few files from `home/` (Neovim, tmux, git ignore, ctags), writes a git config with only your aliases and diff-so-fancy, and makes bash and zsh source `codespaces/shellrc`. Codespaces get no fish, Starship, or Claude Code files.
 
 ## Commands
 
@@ -31,9 +31,9 @@ The group walks `home/`, not `~`, so it never reads `~/Library`. A `[dotfiles]` 
 
 Each script documents its own internals. Non-obvious points:
 
-- `via_apt` in `script/install-codespace-tools` waits up to 300s for the dpkg lock, because unattended-upgrades can hold it while a Codespace is created. In Codespaces `script/setup` then touches `~/.local/state/gh-csd/setup-complete`, which the `gh csd` extension watches.
+- In Codespaces `script/setup` touches `~/.local/state/gh-csd/setup-complete`, which the `gh csd` extension watches.
 - `script/setup-codespace` links whole directories with `ln -sfn` and moves a real file in the way to `<path>.backup.<timestamp>`. It appends one line to `~/.bashrc` and `~/.zshrc` that sets `$DOTFILES` and sources `codespaces/shellrc`; the line is added only once. `codespaces/shellrc` must stay valid in both bash and zsh. Per-Codespace overrides go in `~/.shellrc.local`.
-- `script/install-codespace-tools` installs binaries from a flat list of `install_tool` calls at the bottom of the file. `tool_ready` requires each tool to be on PATH **and** to run, so a binary broken by a glibc mismatch is reinstalled. tree-sitter falls back to a cargo build when the prebuilt binary won't run. There is deliberately no glibc version check, because the prebuilt floor keeps rising. nvim-treesitter needs the `tree-sitter` CLI to build parsers.
+- `script/install-codespace-tools` writes the `gh csd` `setup-ready` marker first, then installs mise to `~/.local/bin` and runs `mise install` with `MISE_GLOBAL_CONFIG_FILE=codespaces/mise.toml`, from `$HOME` so no project config applies. It links each tool's binary into `~/.local/bin`. **mise is never activated and has no shims on PATH**, so rbenv, the image's runtimes, and project `.tool-versions` files are untouched; keep language runtimes out of `codespaces/mise.toml`. Ubuntu 22.04 is the glibc floor, so pick musl builds (`libc = "musl"`) where a glibc build needs more. tree-sitter has no musl build and falls back to `cargo install` when the prebuilt binary won't run; nvim-treesitter needs the `tree-sitter` CLI to build parsers. `tool_ready` requires a tool to be on PATH **and** to run.
 - `script/sync-codespace-plugins` syncs plugin state (headless `Lazy! sync` + `TSUpdateSync`, and TPM). It is separate from tool installation so it can be re-run alone.
 - `script/test` runs each test in its own `mktemp` sandbox with a stubbed `$HOME`; nothing touches the real system.
 
@@ -46,7 +46,6 @@ Each script documents its own internals. Non-obvious points:
 - **`lua`** — `stylua --check`, with the version taken from `home/.config/mise/config.toml` via `MISE_GLOBAL_CONFIG_FILE`. Moving that file requires updating CI. A new stylua major version may reformat files; run it locally and commit the reflow in the same change.
 - **`dotfiles`** — `mise dot apply` into a throwaway `HOME`, with test vars and a link standing in for the clone path. Any `WARN` line fails the job, because mise only warns when it ignores an entry or group.
 - **`codespace-tools`** — runs `install-codespace-tools` on `ubuntu:22.04` (cargo fallback for tree-sitter) and `ubuntu:24.04` (prebuilt), then checks that every tool runs.
-- **`apt-lock`** — holds the dpkg lock while `via_apt` installs tmux, to prove apt waits for it.
 
 Linting jobs find their files with `git ls-files`, never hardcoded paths. Follow that pattern for new validators. CI checks only the dotfiles part of `bootstrap.toml`; run `mise bootstrap --dry-run` on a Mac after editing the rest.
 
@@ -80,7 +79,7 @@ Git config is the one dotfile that **isn't** symlinked. VS Code Dev Containers c
 
 - **`home/`** — macOS: fish, nvim, mise (including `conf.d/bootstrap.toml`), starship, tmux, fzf, htop, ctags, dircolors, gemrc, pryrc, rubocop, `git/ignore`, `git/config.darwin`, `.ssh/config`, scripts in `.bin/`, and `.claude/` (`CLAUDE.md`, output styles, skills, `statusline.sh`). `script/setup-codespace` links a few of these into Codespaces.
 - **`templates/`** — `.example` starters to copy by hand.
-- **`codespaces/`** — `shellrc` (aliases and environment for bash and zsh) and `bin/gh-prepare`, which `shellrc` puts on PATH.
+- **`codespaces/`** — `shellrc` (aliases and environment for bash and zsh), `bin/gh-prepare`, which `shellrc` puts on PATH, and `mise.toml`, the CLI tools `install-codespace-tools` installs.
 
 `~/.claude/settings.json` is not linked, because Claude Code rewrites it. A `merge = true` edit entry owns only the keys in `home/.claude/settings.json` (output style, theme, model settings, plugins, marketplaces) and leaves every other key to each Mac. Objects deep-merge; arrays and other values are replaced. `statusLine` is shared and points at `~/.claude/statusline.sh`, so mise undoes Xirp's wrapper on each apply. Hooks are installed by per-Mac apps (Xirp, rex), so keep them out of the template. Removing a key from the template does not remove it from the file. A shared key changed in Claude Code's UI reverts on the next `mise dot apply`; put the change in the template instead. Work-only instructions go in untracked `~/.claude/rules/`.
 
@@ -91,11 +90,11 @@ Git config is the one dotfile that **isn't** symlinked. VS Code Dev Containers c
 ### Platforms
 
 - **macOS** — fish + Starship + Homebrew + mise.
-- **Codespaces** — bash or zsh, depending on the image. No Homebrew and no mise. `install-codespace-tools` provides a smaller tool set and no language servers, so `lsp.lua` attaches fewer servers there. **Supported floor: Ubuntu 22.04**; 20.04's glibc can't run the prebuilt Neovim, and `via_nvim` has no fallback.
+- **Codespaces** — bash or zsh, depending on the image. No Homebrew, and mise only installs tools. `install-codespace-tools` provides a smaller tool set and no language servers, so `lsp.lua` attaches fewer servers there. **Supported floor: Ubuntu 22.04**; 20.04's glibc can't run the prebuilt Neovim, which has no fallback.
 
 Shell-level features usually need both `config.fish` and `codespaces/shellrc`. Per-host values go in Codespaces secrets, or on macOS in `~/.config/fish/local_env.fish` (copy the tracked `.example`).
-Homebrew owns every package; mise does not install them, because mise-installed casks are invisible to Homebrew. Packages for only some Macs sit in an `if mise_env.include?("personal")` (or `"work"`) block in `home/.config/homebrew/Brewfile`. Each Mac selects its environment in an untracked `~/.config/mise/miserc.local.toml` (`env = ["personal"]`), which the Brewfile reads; `MISE_ENV=personal script/setup` writes it on a fresh Mac. A Mac without it skips those packages, and `brew bundle cleanup --force` there would uninstall them.
 
+Homebrew owns every package; mise does not install them, because mise-installed casks are invisible to Homebrew. Packages for only some Macs sit in an `if mise_env.include?("personal")` (or `"work"`) block in `home/.config/homebrew/Brewfile`. Each Mac selects its environment in an untracked `~/.config/mise/miserc.local.toml` (`env = ["personal"]`), which the Brewfile reads; `MISE_ENV=personal script/setup` writes it on a fresh Mac. A Mac without it skips those packages, and `brew bundle cleanup --force` there would uninstall them.
 
 ### Neovim — LazyVim base + manual LSP
 

@@ -100,6 +100,25 @@ STUB
     fi
 }
 
+test_tool_ready_weak_glibc() {
+    local sandbox=$1
+    set -e
+    extract_tool_ready_fn "$sandbox"
+    mkdir -p "$sandbox/bin"
+    # A missing weak glibc version: the loader warns, the binary exits 0.
+    cat > "$sandbox/bin/faketool" <<'STUB'
+#!/bin/bash
+echo "faketool: /lib/x86_64-linux-gnu/libc.so.6: weak version \`GLIBC_2.39' not found" >&2
+echo "faketool 1.2.3"
+STUB
+    chmod +x "$sandbox/bin/faketool"
+    # shellcheck disable=SC1091,SC2030,SC2031
+    if ( PATH="$sandbox/bin:$PATH"; source "$sandbox/tool_ready_fn.sh"; tool_ready faketool --version ); then
+        echo "a binary warning about a missing glibc version should not be ready"
+        exit 1
+    fi
+}
+
 test_tool_ready_absent() {
     local sandbox=$1
     set -e
@@ -221,6 +240,7 @@ echo
 echo "=== tool_ready ==="
 run_test "working tool ready"               test_tool_ready_working
 run_test "broken tool (glibc) not ready"    test_tool_ready_broken
+run_test "weak glibc warning not ready"      test_tool_ready_weak_glibc
 run_test "absent tool not ready"            test_tool_ready_absent
 run_test "none probe: present is ready"     test_tool_ready_none_present
 run_test "none probe: absent not ready"     test_tool_ready_none_absent

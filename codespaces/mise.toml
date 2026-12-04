@@ -1,0 +1,16 @@
+# CLI tools for Codespaces. script/install-codespace-tools installs them with
+# mise and links each binary into ~/.local/bin. mise is never activated, so it
+# leaves rbenv, the image's runtimes, and project .tool-versions files alone.
+# Keep language runtimes out of this file for the same reason.
+#
+# Ubuntu 22.04 (glibc 2.35) is the floor: pick musl builds where a glibc build
+# needs a newer glibc. tree-sitter has none; the installer builds it with cargo.
+[tools]
+"aqua:neovim/neovim" = "latest"
+"aqua:tmux/tmux-builds" = "latest"
+tree-sitter = "latest"
+ripgrep = "latest"
+"github:sharkdp/bat" = { version = "latest", libc = "musl" }
+fzf = "latest"
+lazygit = "latest"
+"github:so-fancy/diff-so-fancy" = "latest"
