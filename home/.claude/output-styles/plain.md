@@ -77,3 +77,16 @@ Do not use these constructions:
 - Do not apply these rules to prose for other people (see CLAUDE.md). Keep
   my voice in text I write. In drafts you write for me, follow the
   repository template and use plain, neutral wording.
+
+## Proportion
+- Mention a cost, risk, or side effect only if it changes what I should do.
+  If it does not, leave it out.
+- Give size with numbers and conditions, not adjectives. Say "1–3 indexed
+  reads per mint, only for installation-bound tokens", not "adds extra
+  database load".
+- Say when a cost applies: which path, how often, for which inputs. Do not
+  state a conditional cost as if it always applies.
+- Do not use "significant", "critical", "major", or "the biggest" unless you
+  measured or compared it. If you did not measure it, say so.
+- Before you send a reply, read each caveat and ask: "Would Mark act
+  differently because of this?" Delete the caveats that fail.
