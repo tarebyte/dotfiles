@@ -2,7 +2,7 @@
 
 Personal dotfiles. On macOS, **mise** sets up the whole machine from `home/.config/mise/conf.d/bootstrap.toml`: Homebrew packages, dotfile links, the rendered git config, macOS defaults, a LaunchAgent, the login shell, and tools. `home/` mirrors `$HOME`, and files use their real names (no `dot_` prefix). Everything else (`script/`, `templates/`, `codespaces/`, repo docs) sits outside `home/` and is never linked.
 
-The repo must be cloned at `~/src/tarebyte/dotfiles`. `bootstrap.toml` is itself linked into `~/.config/mise`, and mise resolves relative `source` paths from the link, not from the repo, so every source uses that absolute clone path.
+The repo must be cloned at `~/src/tarebyte/dotfiles`; nothing depends on the macOS username. `bootstrap.toml` is itself linked into `~/.config/mise`, and mise resolves relative `source` paths from the link, not from the repo. So `dotfiles.root` points at `home/` (link entries need no `source`), and the three template entries spell out the clone path, because mise does not template `source`.
 
 Codespaces do not use mise. `script/setup-codespace` links a few files from `home/` (Neovim, tmux, git ignore, ctags), writes a git config with only your aliases and diff-so-fancy, and makes bash and zsh source `codespaces/shellrc`. Codespaces get no fish, Starship, or Claude Code files.
 
@@ -85,7 +85,7 @@ Git config is the one dotfile that **isn't** symlinked. VS Code Dev Containers c
 
 ### macOS settings
 
-`bootstrap.toml` sets the Lock Screen hot corner, the screenshot folder, Caps Lock → Control (`[bootstrap.macos.launchd.agents]`, written as `dev.mise.keyboard-remapping`), and fish as the login shell. mise writes `defaults` values as written, so paths in them are absolute and assume the `tarebyte` user.
+`bootstrap.toml` sets the Lock Screen hot corner, the screenshot folder, Caps Lock → Control (`[bootstrap.macos.launchd.agents]`, written as `dev.mise.keyboard-remapping`), and fish as the login shell. mise writes `defaults` values as written, with no `~` expansion, so the screenshot folder is set by the `pre-defaults` hook instead.
 
 ### Platforms
 

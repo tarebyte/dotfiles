@@ -2,8 +2,13 @@
 #
 # macOS machine setup: `mise bootstrap` applies all of it, and
 # `mise dot apply` applies only [dotfiles]. Codespaces never read this file.
-# Sources use the clone path: mise resolves relative paths from the link in
-# ~/.config/mise, not from the repo, so the repo must live at ~/src/tarebyte/dotfiles.
+# The repo must live at ~/src/tarebyte/dotfiles. mise resolves relative
+# sources from the link in ~/.config/mise, not from the repo, and does not
+# template source paths, so the clone path is written out below.
+
+[settings.dotfiles]
+# Entries without a source link from the same home-relative path in here.
+root = "~/src/tarebyte/dotfiles/home"
 
 # Per-Mac Git identity, asked for once and kept in $MISE_STATE_DIR/vars.toml.
 # Change one with `mise vars git_email=...`, then run `mise dot apply`.
@@ -21,16 +26,16 @@ required = "Run `mise vars prompt` to set git_signingkey"
 # symlink-each links each file Git tracks and keeps real directories, so
 # runtime writes such as fish_variables stay out of the repo.
 # Add an entry here when you add a new top-level item to home/.
-"~/.bin" = { source = "~/src/tarebyte/dotfiles/home/.bin", mode = "symlink-each", manifest = "git" }
-"~/.claude" = { source = "~/src/tarebyte/dotfiles/home/.claude", mode = "symlink-each", manifest = "git" }
-"~/.config" = { source = "~/src/tarebyte/dotfiles/home/.config", mode = "symlink-each", manifest = "git" }
-"~/.ctags.d" = { source = "~/src/tarebyte/dotfiles/home/.ctags.d", mode = "symlink-each", manifest = "git" }
-"~/.ssh" = { source = "~/src/tarebyte/dotfiles/home/.ssh", mode = "symlink-each", manifest = "git" }
-"~/.dircolors" = "~/src/tarebyte/dotfiles/home/.dircolors"
-"~/.gemrc" = "~/src/tarebyte/dotfiles/home/.gemrc"
-"~/.pryrc" = "~/src/tarebyte/dotfiles/home/.pryrc"
-"~/.rubocop.yml" = "~/src/tarebyte/dotfiles/home/.rubocop.yml"
-"~/.tmux.conf" = "~/src/tarebyte/dotfiles/home/.tmux.conf"
+"~/.bin" = { mode = "symlink-each", manifest = "git" }
+"~/.claude" = { mode = "symlink-each", manifest = "git" }
+"~/.config" = { mode = "symlink-each", manifest = "git" }
+"~/.ctags.d" = { mode = "symlink-each", manifest = "git" }
+"~/.ssh" = { mode = "symlink-each", manifest = "git" }
+"~/.dircolors" = {}
+"~/.gemrc" = {}
+"~/.pryrc" = {}
+"~/.rubocop.yml" = {}
+"~/.tmux.conf" = {}
 # A real file, not a symlink: Dev Containers copy it verbatim and skip [include].
 "~/.config/git/config" = { source = "~/src/tarebyte/dotfiles/templates/git-config.tmpl", mode = "template" }
 "~/.config/local/git/allowed_signers" = { source = "~/src/tarebyte/dotfiles/templates/allowed_signers.tmpl", mode = "template" }
@@ -92,11 +97,6 @@ login_shell = "fish"
 "wvous-br-corner" = 13
 "wvous-br-modifier" = 0
 
-# mise writes defaults values as written, with no ~ or $HOME expansion.
-[bootstrap.settings.macos.defaults."com.apple.screencapture"]
-location = "/Users/tarebyte/Pictures/Screenshots"
-location-screenshot = "/Users/tarebyte/Pictures/Screenshots"
-
 # Caps Lock -> Control. hidutil mappings reset at login, so launchd reapplies it.
 [bootstrap.macos.launchd.agents.keyboard-remapping]
 program = "/usr/bin/hidutil"
@@ -104,6 +104,8 @@ args = ["property", "--set", '{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc
 run_at_load = true
 
 [bootstrap.hooks]
-pre-defaults = "mkdir -p ~/Pictures/Screenshots"
+# Screenshot folder. A hook, not [bootstrap.settings.macos.defaults], because
+# mise writes defaults values as written and would need /Users/<name>.
+pre-defaults = "mkdir -p ~/Pictures/Screenshots && defaults write com.apple.screencapture location -string ~/Pictures/Screenshots && defaults write com.apple.screencapture location-screenshot -string ~/Pictures/Screenshots"
 # Dock reads hot corners at launch; SystemUIServer caches the screenshot folder.
 post-defaults = "killall Dock SystemUIServer || true"
