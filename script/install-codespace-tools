@@ -1,84 +1,52 @@
 #!/bin/bash
 #
-# Install the CLI tools GitHub Codespaces doesn't ship, from
-# codespaces/mise.toml: Neovim, tmux, tree-sitter, ripgrep, bat, fzf,
-# lazygit, diff-so-fancy. mise installs them and each binary is linked into
-# ~/.local/bin. mise is never activated, so rbenv and project .tool-versions
-# files are untouched. Plugin state is sync-codespace-plugins' job. Invoked by
+# Install the CLI tools in codespaces/mise.toml, link each binary into
+# ~/.local/bin, then install Neovim and tmux plugins. mise is never activated,
+# so rbenv and project .tool-versions files are untouched. Invoked by
 # `script/setup` in Codespaces. Safe to re-run; it also updates the tools.
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-
-mkdir -p "$HOME/.local/state/dotfiles"
-exec > >(tee -i "$HOME/.local/state/dotfiles/bootstrap.log")
-exec 2>&1
-
-echo "==> Running Codespaces bootstrap..."
-
 LOCAL_BIN="$HOME/.local/bin"
-mkdir -p "$LOCAL_BIN"
-# Setup runs before any shell profile has added ~/.local/bin, so put it on PATH
-# here; otherwise the readiness probes can't see tools installed there.
+# Each entry is a binary and the arguments that prove it runs.
+TOOLS=("nvim --version" "tmux -V" "tree-sitter --version" "rg --version"
+  "bat --version" "fzf --version" "lazygit --version" "diff-so-fancy --colors")
+
+mkdir -p "$HOME/.local/state/dotfiles" "$LOCAL_BIN"
+exec > >(tee -i "$HOME/.local/state/dotfiles/bootstrap.log") 2>&1
+# No shell profile has added ~/.local/bin yet.
 export PATH="$LOCAL_BIN:$PATH"
 
-# shellcheck source=script/lib/tool_ready.sh
-source "$REPO_ROOT/script/lib/tool_ready.sh"
-
-# Dotfiles run after the codespace's own lifecycle commands, so the codespace
-# is ready for gh csd now. Mark it before the slower tool installs.
-mkdir -p "$HOME/.local/state/gh-csd"
-touch "$HOME/.local/state/gh-csd/setup-ready"
-
 MISE="$LOCAL_BIN/mise"
-if ! tool_ready "$MISE" --version; then
-  echo "  Installing mise..."
-  curl -fsSL https://mise.run | MISE_INSTALL_PATH="$MISE" sh
-fi
+[ -x "$MISE" ] || curl -fsSL https://mise.run | MISE_INSTALL_PATH="$MISE" sh
 
+echo "==> Installing tools with mise..."
 # Read only codespaces/mise.toml, from $HOME so no project config applies.
 export MISE_GLOBAL_CONFIG_FILE="$REPO_ROOT/codespaces/mise.toml" MISE_YES=1
 cd "$HOME"
-echo "==> Installing tools with mise..."
 "$MISE" install
 
-for bin in nvim tmux tree-sitter rg bat fzf lazygit diff-so-fancy; do
-  # Keep a tree-sitter that cargo built on an earlier run (a real file, not a link).
-  if [ "$bin" = tree-sitter ] && [ -f "$LOCAL_BIN/$bin" ] && [ ! -L "$LOCAL_BIN/$bin" ]; then
-    continue
-  fi
+for tool in "${TOOLS[@]}"; do
+  bin=${tool%% *}
   ln -sf "$("$MISE" which "$bin")" "$LOCAL_BIN/$bin"
-done
-# The readiness probes above may have cached an image copy of a tool.
-hash -r
-
-# nvim-treesitter shells out to `tree-sitter build`, so the CLI is required.
-# The prebuilt binary needs a newer glibc than Ubuntu 22.04 has, and there is
-# no musl build, so build it from source when the prebuilt one won't run.
-if ! tool_ready tree-sitter --version; then
-  echo "  prebuilt tree-sitter won't run here (glibc too old) — building with cargo..."
-  if ! command -v cargo >/dev/null 2>&1; then
-    echo "  ⚠ cargo not found; install Rust to build tree-sitter"
-  else
-    if ! dpkg -s libclang-dev >/dev/null 2>&1; then
-      echo "    sudo: installing libclang-dev (needed by bindgen)..."
-      sudo apt-get -o DPkg::Lock::Timeout=300 install -yq libclang-dev >/dev/null 2>&1
-    fi
-    rm -f "$LOCAL_BIN/tree-sitter"
-    cargo install --force tree-sitter-cli --root "$HOME/.local"
-  fi
-fi
-
-for tool in "nvim --version" "tmux -V" "tree-sitter --version" "rg --version" \
-  "bat --version" "fzf --version" "lazygit --version" "diff-so-fancy none"; do
-  # shellcheck disable=SC2086  # split "cmd probe"
-  if tool_ready $tool; then
-    echo "  ✓ ${tool%% *}"
-  else
-    echo "  ⚠ ${tool%% *} missing or won't run"
-  fi
+  # shellcheck disable=SC2086  # split "bin args"
+  $tool >/dev/null </dev/null || { echo "  ✗ $bin won't run"; exit 1; }
+  echo "  ✓ $bin"
 done
 
-echo ""
-echo "==> Tools installed! Plugin sync runs next (sync-codespace-plugins)."
+echo "==> Syncing Neovim plugins and tree-sitter parsers..."
+# Plugins and parsers also install on first launch, so failures only warn.
+nvim_headless() { timeout 600 nvim --headless "$@" +qa </dev/null; }
+nvim_headless "+Lazy! sync" || echo "  ⚠ Lazy sync reported errors"
+# nvim-treesitter's install() is async, so block on it with wait(). It reports
+# failed parsers without raising, so check that every wanted one is installed.
+nvim_headless "+lua local ok, missing = pcall(function() local ts = require('nvim-treesitter'); local want = LazyVim.opts('nvim-treesitter').ensure_installed; ts.install(want):wait(300000); local have = {}; for _, l in ipairs(ts.get_installed()) do have[l] = true end; return vim.tbl_filter(function(l) return not have[l] end, want) end); if not ok or #missing > 0 then io.stderr:write('missing parsers: ' .. vim.inspect(missing) .. '\n'); vim.cmd('cquit 1') end" \
+  || echo "  ⚠ tree-sitter parser install reported errors"
+
+echo "==> Installing tmux plugins..."
+# On macOS, [bootstrap.repos] and a post-tools hook in bootstrap.toml do this.
+export TMUX_PLUGIN_MANAGER_PATH="$HOME/.tmux/plugins/"
+[ -d "$HOME/.tmux/plugins/tpm" ] ||
+  git clone --depth 1 https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
+"$HOME/.tmux/plugins/tpm/bin/install_plugins" || echo "  ⚠ tmux plugin install reported errors"

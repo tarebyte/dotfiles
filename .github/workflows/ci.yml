@@ -84,27 +84,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        # The variable that actually matters is glibc version, not distro.
-        # tree-sitter installs by running the prebuilt binary and falling back
-        # to a cargo build when it won't execute, so the matrix only needs one
-        # image on each side of that branch:
-        #   ubuntu:22.04 = glibc 2.35 -> prebuilt won't run, cargo fallback
-        #   ubuntu:24.04 = glibc 2.39 -> prebuilt binary runs directly
-        #
-        # ubuntu:22.04 is also the oldest release this repo supports. Ubuntu
-        # 20.04 (glibc 2.31) can't run the prebuilt Neovim at all, which needs
-        # GLIBC_2.33 — and unlike tree-sitter, Neovim has no source-build
-        # fallback here, so that job failed on `nvim` rather than on anything
-        # this matrix is meant to exercise. Supporting 20.04 again means
-        # pinning an older Neovim in codespaces/mise.toml or falling back to an older release or an AppImage.
-        # debian:12 (glibc 2.36) was dropped separately: it drives the same
-        # cargo fallback as 22.04 and only added build time.
-        image: ["ubuntu:22.04", "ubuntu:24.04"]
+    # The oldest Ubuntu release this repo supports. Its glibc (2.39) runs
+    # every prebuilt binary in codespaces/mise.toml, including tree-sitter.
     container:
-      image: ${{ matrix.image }}
+      image: ubuntu:24.04
     env:
       # mise reads GITHUB_TOKEN for release downloads, avoiding rate limits.
       GITHUB_TOKEN: ${{ github.token }}
@@ -113,47 +96,12 @@ jobs:
       - name: Install base dependencies
         run: |
           apt-get update
-          apt-get install -y sudo curl git
-      - name: Install Rust toolchain (glibc < 2.39 uses cargo fallback)
-        if: matrix.image != 'ubuntu:24.04'
-        run: |
-          apt-get install -y build-essential libclang-dev
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-            | sh -s -- -y --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          apt-get install -y build-essential curl git perl
       - uses: actions/checkout@v6
-      - name: Run install-codespace-tools
-        run: script/install-codespace-tools
-      - name: Verify all tools installed
+      - name: Run the Codespaces setup
+        shell: bash  # -eo pipefail, so the installer's exit status counts
         run: |
-          export PATH="$HOME/.local/bin:$PATH"
-          failed=0
-          # Run each tool's version flag WITHOUT a pipe so its own exit
-          # status is checked — a binary that's on PATH but broken at
-          # runtime (e.g. a glibc mismatch) must fail this job, not pass.
-          # diff-so-fancy has no version flag, so it's checked by presence.
-          verify() {
-            local tool=$1 flag=$2 out
-            if ! command -v "$tool" >/dev/null 2>&1; then
-              printf "  ✗ %s: NOT FOUND\n" "$tool"; failed=1; return
-            fi
-            if [ "$flag" = none ]; then
-              printf "  ✓ %s: present\n" "$tool"; return
-            fi
-            if out=$("$tool" "$flag" </dev/null 2>&1); then
-              printf "  ✓ %s: %s\n" "$tool" "$(printf '%s' "$out" | head -1)"
-            else
-              printf "  ✗ %s: present but won't run: %s\n" \
-                "$tool" "$(printf '%s' "$out" | head -1)"
-              failed=1
-            fi
-          }
-          verify nvim --version
-          verify tree-sitter --version
-          verify tmux -V
-          verify rg --version
-          verify bat --version
-          verify fzf --version
-          verify lazygit --version
-          verify diff-so-fancy none
-          exit "$failed"
+          script/setup-codespace
+          script/install-codespace-tools | tee "$RUNNER_TEMP/install.log"
+          # Plugin and parser failures only warn, so fail the job on them here.
+          ! grep '⚠' "$RUNNER_TEMP/install.log"

@@ -25,7 +25,7 @@ My macOS and GitHub Codespaces dotfiles. On macOS they are managed with [mise](h
 
 ### Requirements
 
-- macOS on Apple Silicon, or a GitHub Codespace on Ubuntu 22.04 or later
+- macOS on Apple Silicon, or a GitHub Codespace on Ubuntu 24.04 or later
 - Git (on macOS, the Xcode Command Line Tools)
 
 ### macOS

@@ -12,7 +12,7 @@ Run `mise run test` after any script edit, and `mise run lint` after editing fis
 
 | Command | Purpose |
 |---------|---------|
-| `script/setup` | First-time entry point. In a Codespace it runs `setup-codespace`, `install-codespace-tools`, and `sync-codespace-plugins`. On macOS it installs Homebrew and mise if missing, then runs `mise bootstrap --prompt-vars` with `MISE_CONFIG_DIR` pointed at the repo, because `~/.config/mise` is not linked yet. Other platforms exit with an error. |
+| `script/setup` | First-time entry point. In a Codespace it runs `setup-codespace` and `install-codespace-tools`, and writes the `gh csd` markers. On macOS it installs Homebrew and mise if missing, then runs `mise bootstrap --prompt-vars` with `MISE_CONFIG_DIR` pointed at the repo, because `~/.config/mise` is not linked yet. Other platforms exit with an error. |
 | `mise bootstrap` | macOS. Apply everything in `bootstrap.toml` and `config.toml`. Safe to re-run; it is also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer. |
 | `mise dot apply` | Apply only the dotfiles group: links, the git config, `allowed_signers`, and the shared Claude settings keys. Run it after adding a file to `home/` or editing a template. |
 | `mise bootstrap status` / `mise dot status` | Show what differs from the config. |
@@ -20,7 +20,6 @@ Run `mise run test` after any script edit, and `mise run lint` after editing fis
 | `mise vars prompt` | Ask for the per-Mac git email and signing key if they have no saved answer. |
 | `mise run test` | Runs `script/test`: `shellcheck -x` on every script under `script/` (found via `git ls-files`), then the Codespaces functional tests. |
 | `mise run lint` | `lint:fish` (`fish -n` on every tracked `.fish` file) and `lint:lua` (`stylua --check`). |
-| `script/sync-codespace-plugins` | Re-sync Neovim and tmux plugins in a Codespace. |
 
 Editing `~/.config/fish/config.fish` edits `home/.config/fish/config.fish` through its symlink, so `git diff` shows the change at once.
 
@@ -32,10 +31,9 @@ The group walks `home/`, not `~`, so it never reads `~/Library`. A `[dotfiles]` 
 
 Each script documents its own internals. Non-obvious points:
 
-- In Codespaces `script/setup` touches `~/.local/state/gh-csd/setup-complete`, which the `gh csd` extension watches.
+- In Codespaces `script/setup` touches `~/.local/state/gh-csd/setup-ready` after `setup-codespace` and `setup-complete` after `install-codespace-tools`. The `gh csd` extension watches both.
 - `script/setup-codespace` links whole directories with `ln -sfn` and moves a real file in the way to `<path>.backup.<timestamp>`. It appends one line to `~/.bashrc` and `~/.zshrc` that sets `$DOTFILES` and sources `codespaces/shellrc`; the line is added only once. `codespaces/shellrc` must stay valid in both bash and zsh. Per-Codespace overrides go in `~/.shellrc.local`.
-- `script/install-codespace-tools` writes the `gh csd` `setup-ready` marker first, then installs mise to `~/.local/bin` and runs `mise install` with `MISE_GLOBAL_CONFIG_FILE=codespaces/mise.toml`, from `$HOME` so no project config applies. It links each tool's binary into `~/.local/bin`. **mise is never activated and has no shims on PATH**, so rbenv, the image's runtimes, and project `.tool-versions` files are untouched; keep language runtimes out of `codespaces/mise.toml`. Ubuntu 22.04 is the glibc floor, so pick musl builds (`libc = "musl"`) where a glibc build needs more. tree-sitter has no musl build and falls back to `cargo install` when the prebuilt binary won't run; nvim-treesitter needs the `tree-sitter` CLI to build parsers. `tool_ready` (`script/lib/tool_ready.sh`, sourced by `install-codespace-tools`, `sync-codespace-plugins`, and `script/test`) requires a tool to be on PATH **and** to run.
-- `script/sync-codespace-plugins` syncs plugin state (headless `Lazy! sync`, then a blocking nvim-treesitter `install()` of LazyVim's `ensure_installed` that fails on any missing parser, and TPM). It is separate from tool installation so it can be re-run alone.
+- `script/install-codespace-tools` installs mise to `~/.local/bin` and runs `mise install` with `MISE_GLOBAL_CONFIG_FILE=codespaces/mise.toml`, from `$HOME` so no project config applies. It links each binary in its `TOOLS` list into `~/.local/bin` and exits non-zero if one won't run; a tool added to `codespaces/mise.toml` must also go in `TOOLS`. **mise is never activated and has no shims on PATH**, so rbenv, the image's runtimes, and project `.tool-versions` files are untouched; keep language runtimes out of `codespaces/mise.toml`. Then it syncs plugins: headless `Lazy! sync`, a blocking nvim-treesitter `install()` of LazyVim's `ensure_installed` (which needs the `tree-sitter` CLI and a C compiler), and TPM. Plugin failures print a `⚠` line and do not fail the script, because plugins also install on first launch. Re-run the script to update tools and plugins.
 - `script/test` runs each test in its own `mktemp` sandbox with a stubbed `$HOME`; nothing touches the real system.
 
 ### CI
@@ -46,7 +44,7 @@ Each script documents its own internals. Non-obvious points:
 - **`fish`** — `mise run lint:fish` (`xargs -n1`, so one bad file fails the job).
 - **`lua`** — `mise run lint:lua`, with the stylua version taken from `home/.config/mise/config.toml` via `MISE_GLOBAL_CONFIG_FILE`; `MISE_TASK_RUN_AUTO_INSTALL=false` keeps `mise run` from installing the rest of that file. Moving that file requires updating CI. A new stylua major version may reformat files; run it locally and commit the reflow in the same change.
 - **`dotfiles`** — `mise dot apply` into a throwaway `HOME`, with test vars and a link standing in for the clone path. Any `WARN` line fails the job, because mise only warns when it ignores an entry or group.
-- **`codespace-tools`** — runs `install-codespace-tools` on `ubuntu:22.04` (cargo fallback for tree-sitter) and `ubuntu:24.04` (prebuilt), then checks that every tool runs.
+- **`codespace-tools`** — runs `setup-codespace` and `install-codespace-tools` on `ubuntu:24.04`, and fails on any `⚠` line in the installer's output.
 
 The workflow sets `MISE_TRUSTED_CONFIG_PATHS` so mise runs the repo tasks. Lint tasks find their files with `git ls-files`, never hardcoded paths. Add a new validator as a `lint:*` task, add it to `lint`'s `depends`, and call it from CI. CI checks only the dotfiles part of `bootstrap.toml`; run `mise bootstrap --dry-run` on a Mac after editing the rest.
 
@@ -91,7 +89,7 @@ Git config is the one dotfile that **isn't** symlinked. VS Code Dev Containers c
 ### Platforms
 
 - **macOS** — fish + Starship + Homebrew + mise.
-- **Codespaces** — bash or zsh, depending on the image. No Homebrew, and mise only installs tools. `install-codespace-tools` provides a smaller tool set and no language servers, so `lsp.lua` attaches fewer servers there. **Supported floor: Ubuntu 22.04**; 20.04's glibc can't run the prebuilt Neovim, which has no fallback.
+- **Codespaces** — bash or zsh, depending on the image. No Homebrew, and mise only installs tools. `install-codespace-tools` provides a smaller tool set and no language servers, so `lsp.lua` attaches fewer servers there. **Supported floor: Ubuntu 24.04**; tree-sitter's prebuilt CLI needs its glibc (2.39).
 
 Shell-level features usually need both `config.fish` and `codespaces/shellrc`. Per-host values go in Codespaces secrets, or on macOS in `~/.config/fish/local_env.fish` (copy the tracked `.example`).
 
