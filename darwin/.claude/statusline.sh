@@ -52,9 +52,13 @@ printf '%s' "$input" | exec jq -r --argjson dark "$dark" --arg cs "$cs" --arg ph
   | " \($c.sep)│\($r) " as $section
 
   # Context: 22-cell bar with eighth-block partials, percentage, window size.
+  # used_percentage counts against the auto-compact window (2.1.336+), but no field gives the size of that window.
+  # shortcut: derive it from tokens / used%, rounded to 100K; unreliable under 5% (and null before the first reply), so hide the size there.
   | (.context_window.used_percentage // 0) as $pct
-  | (.context_window.context_window_size // 200000) as $size
-  | (if $pct >= 95 then $c.red elif $pct >= 85 then $c.peach
+  | (.context_window.total_input_tokens // 0) as $tokens
+  | (if $pct >= 5 then ($tokens * 100 / $pct / 100000 | round) * 100000 else null end) as $size
+  # Auto-compact fires at the window minus a ~33K buffer, about 92% of 400K, so red starts just before it.
+  | (if $pct >= 88 then $c.red elif $pct >= 80 then $c.peach
      elif $pct >= 70 then $c.yellow elif $pct >= 50 then $c.teal
      else $c.green end) as $level
   | ([$pct, 100] | min) * 22 / 100 as $cells
@@ -64,7 +68,7 @@ printf '%s' "$input" | exec jq -r --argjson dark "$dark" --arg cs "$cs" --arg ph
   | (22 - $full - ($partial | length)) as $blank
   | "\($level)\("█" * $full)\($partial)\($c.empty)\("░" * $blank)\($r)"
     + " \($level)\($pct | floor)%\($r)"
-    + " \($c.sep)of\($r) \($c.peach)\(if $size >= 1000000 then "\($size / 1000000 | floor)M" else "\($size / 1000 | floor)K" end)\($r)"
+    + (if $size == null then "" else " \($c.sep)of\($r) \($c.peach)\(if $size >= 1000000 then "\($size / 1000000 | floor)M" else "\($size / 1000 | floor)K" end)\($r)" end)
     as $context
 
   # Stats: tokens in and out, session duration, lines Claude changed.
