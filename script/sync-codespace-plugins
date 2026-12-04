@@ -23,21 +23,8 @@ export PATH="$HOME/.local/bin:$PATH"
 
 echo "==> Syncing Codespaces plugins..."
 
-# Return 0 (true) only if a tool is installed AND actually usable. `probe`
-# is a version flag the binary must run successfully (e.g. --version, -V),
-# which also catches a binary that's present but broken at runtime — e.g.
-# linked against a newer glibc than the system provides. Pass "none" for
-# tools with no version flag (checked by presence only). A missing *weak*
-# glibc version only prints a warning and exits 0, so that counts as not ready.
-tool_ready() {
-  local cmd=$1 probe=$2 out
-  command -v "$cmd" >/dev/null 2>&1 || return 1
-  if [ "$probe" = none ]; then
-    return 0
-  fi
-  out=$("$cmd" "$probe" </dev/null 2>&1) || return 1
-  case $out in *GLIBC_*"not found"*) return 1 ;; esac
-}
+# shellcheck source=script/lib/tool_ready.sh
+source "$(dirname "$0")/lib/tool_ready.sh"
 
 # Run Neovim headlessly with the given ex-commands then quit. stdin is
 # detached so nothing can block on a prompt, and the whole run is bounded
