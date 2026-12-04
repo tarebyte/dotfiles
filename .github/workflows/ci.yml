@@ -71,6 +71,30 @@ jobs:
         run: |
           mise install stylua
           mise exec -- stylua --check "${{ steps.lua_root.outputs.dir }}"
+  # Applies the [dotfiles] part of bootstrap.toml into a throwaway HOME, so a
+  # bad entry fails here and not on the next Mac. mise only warns about an
+  # entry or group it ignores, so a WARN line fails the job. The clone path
+  # in dotfiles.root is recreated with a link to the checkout.
+  dotfiles:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v4
+        with:
+          install: false
+      - name: mise dot apply
+        run: |
+          export HOME=$RUNNER_TEMP/home MISE_CONFIG_DIR=$GITHUB_WORKSPACE/home/.config/mise
+          mkdir -p "$HOME/src/tarebyte"
+          ln -s "$GITHUB_WORKSPACE" "$HOME/src/tarebyte/dotfiles"
+          mise vars git_email=ci@example.com
+          mise vars git_signingkey="ssh-ed25519 AAAA ci"
+          mise dot apply --yes 2>&1 | tee "$RUNNER_TEMP/apply.log"
+          if grep WARN "$RUNNER_TEMP/apply.log"; then exit 1; fi
+          grep -q ci@example.com "$HOME/.config/git/config"
+          ruby -c "$HOME/.config/homebrew/Brewfile"
   codespace-tools:
     runs-on: ubuntu-latest
     permissions:

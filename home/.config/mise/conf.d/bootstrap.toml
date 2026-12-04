@@ -4,10 +4,9 @@
 # `mise dot apply` applies only [dotfiles]. Codespaces never read this file.
 
 [settings.dotfiles]
-# The one place that names the clone path. Every [dotfiles] entry reads its
-# file from the same home-relative path in here. It is absolute because mise
+# The one place that names the clone path. It is absolute because mise
 # resolves relative paths from the link in ~/.config/mise, not from the repo.
-root = "~/src/tarebyte/dotfiles/home"
+root = "~/src/tarebyte/dotfiles"
 
 # Per-Mac Git identity, asked for once and kept in $MISE_STATE_DIR/vars.toml.
 # Change one with `mise vars git_email=...`, then run `mise dot apply`.
@@ -19,24 +18,16 @@ required = "Run `mise vars prompt` to set git_email"
 prompt = "SSH signing public key (ssh-ed25519 AAAA...)"
 required = "Run `mise vars prompt` to set git_signingkey"
 
-[dotfiles]
-# One entry per top-level item in home/. A single "~" entry works but makes
-# mise walk all of $HOME, ~/Library included, which takes about 30 seconds.
-# symlink-each links each file Git tracks and keeps real directories, so
-# runtime writes such as fish_variables stay out of the repo.
-# Add an entry here when you add a new top-level item to home/.
-"~/.bin" = { mode = "symlink-each", manifest = "git" }
-"~/.claude" = { mode = "symlink-each", manifest = "git", exclude = ["settings.json"] }
-"~/.config" = { mode = "symlink-each", manifest = "git", exclude = ["git/config", "local/git/allowed_signers"] }
-"~/.ctags.d" = { mode = "symlink-each", manifest = "git" }
-"~/.ssh" = { mode = "symlink-each", manifest = "git" }
-"~/.dircolors" = {}
-"~/.gemrc" = {}
-"~/.pryrc" = {}
-"~/.rubocop.yml" = {}
-"~/.tmux.conf" = {}
-# Templates, excluded from the links above. The git config is a real file, not
-# a symlink: Dev Containers copy it verbatim and skip [include].
+# home/ mirrors $HOME. The group links each file Git tracks into ~, so a new
+# file in home/ needs no config, and keeps real directories, so runtime writes
+# such as fish_variables stay out of the repo. mise walks home/, not ~.
+[dotfile_groups.home]
+manifest = "git"
+
+# Entries are cut out of the group's walk and deployed their own way.
+[dotfile_groups.home.entries]
+# Templates. The git config is a real file, not a symlink: Dev Containers
+# copy it verbatim and skip [include].
 "~/.config/git/config" = { mode = "template" }
 "~/.config/local/git/allowed_signers" = { mode = "template" }
 # Claude Code rewrites this file, so mise owns only the keys in the template
@@ -49,45 +40,9 @@ required = "Run `mise vars prompt` to set git_signingkey"
 # fzf.fish, loaded by config.fish. Bump ref to update it.
 [bootstrap.repos]
 "~/.local/share/fzf.fish" = { url = "https://github.com/PatrickF1/fzf.fish.git", ref = "v11.0" }
-
-[bootstrap.packages]
-"brew:bat" = "latest"
-"brew:container" = "latest"
-"brew:diff-so-fancy" = "latest"
-"brew:fd" = "latest"
-"brew:fish" = "latest"
-"brew:fswatch" = "latest"
-"brew:fzf" = "latest"
-"brew:git" = "latest"
-"brew:git-lfs" = "latest"
-"brew:gh" = "latest"
-"brew:htop" = "latest"
-"brew:imagemagick" = "latest"
-"brew:jq" = "latest"
-"brew:lazygit" = "latest"
-"brew:neovim" = "latest"
-"brew:openssl@4" = "latest"
-"brew:readline" = "latest"
-"brew:ripgrep" = "latest"
-"brew:shellcheck" = "latest"
-"brew:starship" = "latest"
-"brew:tailscale" = "latest"
-"brew:tmux" = "latest"
-"brew:tree-sitter" = "latest"
-"brew:tree-sitter-cli" = "latest"
-"brew:tuicr" = "latest"
-"brew:vale" = "latest"
-"brew:watchman" = "latest"
-"brew:wifi-password" = "latest"
-"brew:zoxide" = "latest"
-"brew-cask:1password-cli" = "latest"
-"brew-cask:calibre" = "latest"
-"brew-cask:dash" = "latest"
-"brew-cask:gpg-suite" = "latest"
-"brew-cask:iterm2" = "latest"
-"brew-cask:protonvpn" = "latest"
-"brew-cask:raycast" = "latest"
-"brew-cask:spotify" = "latest"
+# tmux plugin manager, pinned to a master commit. Bump ref to update it.
+# The post-tools hook installs the plugins it lists.
+"~/.tmux/plugins/tpm" = { url = "https://github.com/tmux-plugins/tpm.git", ref = "99469c4a9b1ccf77fade25842dc7bafbc8ce9946" }
 
 [bootstrap.user]
 login_shell = "fish"
@@ -104,8 +59,22 @@ args = ["property", "--set", '{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc
 run_at_load = true
 
 [bootstrap.hooks]
+# Homebrew owns packages, listed in ~/.config/homebrew/Brewfile. --file names
+# it, because the first run comes from script/setup, before fish sets
+# HOMEBREW_BUNDLE_FILE_GLOBAL.
+# brew bundle installs what is missing and upgrades the rest. It runs before
+# the login shell step, which needs fish.
+pre-user = "brew bundle --file ~/.config/homebrew/Brewfile"
 # Screenshot folder. A hook, not [bootstrap.settings.macos.defaults], because
 # mise writes defaults values as written and would need /Users/<name>.
 pre-defaults = "mkdir -p ~/Pictures/Screenshots && defaults write com.apple.screencapture location -string ~/Pictures/Screenshots && defaults write com.apple.screencapture location-screenshot -string ~/Pictures/Screenshots"
 # Dock reads hot corners at launch; SystemUIServer caches the screenshot folder.
 post-defaults = "killall Dock SystemUIServer || true"
+
+# Plugins, so a fresh Mac is complete without first opening tmux or Neovim.
+# Both commands install only what is missing; updates stay manual.
+[bootstrap.hooks.post-tools]
+run = [
+  "TMUX_PLUGIN_MANAGER_PATH=~/.tmux/plugins/ ~/.tmux/plugins/tpm/bin/install_plugins",
+  "nvim --headless '+Lazy! install' +qa",
+]

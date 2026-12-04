@@ -39,6 +39,13 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 MISE="$HOME/.local/bin/mise"
 [ -x "$MISE" ] || curl -fsSL https://mise.run | MISE_INSTALL_PATH="$MISE" sh
 
+# `MISE_ENV=personal script/setup` (or work) saves this Mac's environment, so
+# every later `mise bootstrap` installs and keeps its per-Mac Brewfile packages.
+if [ -n "${MISE_ENV:-}" ] && [ ! -e "$HOME/.config/mise/miserc.local.toml" ]; then
+	mkdir -p "$HOME/.config/mise"
+	printf 'env = ["%s"]\n' "$MISE_ENV" >"$HOME/.config/mise/miserc.local.toml"
+fi
+
 # Read the config from the repo for this run; [dotfiles] then links it into
 # ~/.config/mise, where every later `mise bootstrap` finds it.
 MISE_CONFIG_DIR="$REPO/home/.config/mise" "$MISE" bootstrap --prompt-vars

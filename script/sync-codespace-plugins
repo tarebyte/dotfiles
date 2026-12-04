@@ -82,9 +82,8 @@ setup_neovim() {
 # Install TPM (the plugin manager) and the plugins listed in ~/.tmux.conf,
 # so a fresh box has them without launching tmux first. TPM's
 # install_plugins parses the config directly and needs no running server;
-# TMUX_PLUGIN_MANAGER_PATH tells it where to put plugins. Non-fatal — the
-# tmux.conf also self-bootstraps TPM on first launch, which becomes a
-# no-op once TPM is already cloned here.
+# TMUX_PLUGIN_MANAGER_PATH tells it where to put plugins. Non-fatal. On
+# macOS, [bootstrap.repos] and a post-tools hook in bootstrap.toml do this.
 setup_tmux() {
   if ! tool_ready tmux -V; then
     return 0

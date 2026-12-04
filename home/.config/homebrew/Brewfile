@@ -1,0 +1,59 @@
+# Homebrew packages for every Mac. A pre-user hook in mise's bootstrap.toml
+# runs `brew bundle`, which installs and upgrades them. Preview
+# removals with `brew bundle cleanup --global`; add `--force` to remove.
+
+# This Mac's mise environment ("personal" or "work"), from the untracked
+# ~/.config/mise/miserc.local.toml that `MISE_ENV=... script/setup` writes.
+miserc = File.expand_path("~/.config/mise/miserc.local.toml")
+mise_env = File.exist?(miserc) ? File.read(miserc)[/env\s*=\s*\[(.*)\]/, 1].to_s.scan(/"([^"]+)"/).flatten : []
+
+brew "bat"
+brew "diff-so-fancy"
+brew "fd"
+brew "fish"
+brew "fswatch"
+brew "fzf"
+brew "git"
+brew "git-lfs"
+brew "gh"
+brew "harper"
+brew "htop"
+brew "imagemagick"
+brew "jq"
+brew "lazygit"
+brew "neovim"
+brew "openssl@4"
+brew "pandoc"
+brew "readline"
+brew "ripgrep"
+brew "shellcheck"
+brew "starship"
+brew "tailscale"
+brew "tmux"
+brew "tree-sitter"
+brew "tree-sitter-cli"
+brew "tuicr"
+brew "unar"
+brew "vale"
+brew "watchman"
+brew "wifi-password"
+brew "zoxide"
+
+cask "1password-cli"
+cask "calibre"
+cask "dash"
+cask "gpg-suite"
+cask "iterm2"
+cask "orbstack"
+cask "protonvpn"
+cask "raycast"
+cask "spotify"
+
+# Per-Mac packages. Add an `if mise_env.include?("work")` block the same way.
+if mise_env.include?("personal")
+  brew "mariadb"
+  brew "postgresql@18"
+  cask "rider"
+  cask "send-to-kindle"
+  cask "tableplus"
+end
