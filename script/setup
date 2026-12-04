@@ -40,11 +40,11 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 MISE="$HOME/.local/bin/mise"
 [ -x "$MISE" ] || curl -fsSL https://mise.run | MISE_INSTALL_PATH="$MISE" sh
 
-# `BREW_ENV=personal script/setup` (or work) saves this Mac's environment, so
-# every later `mise bootstrap` installs and keeps its per-Mac Brewfile packages.
-if [ -n "${BREW_ENV:-}" ]; then
-	mkdir -p "$HOME/.config/homebrew"
-	echo "$BREW_ENV" >"$HOME/.config/homebrew/env"
+# `DOTFILES_ENV=personal script/setup` (or work) saves this Mac's environment, so
+# every later `mise bootstrap` installs its per-Mac Brewfile packages and skills.
+if [ -n "${DOTFILES_ENV:-}" ]; then
+	mkdir -p "$HOME/.config/dotfiles"
+	echo "$DOTFILES_ENV" >"$HOME/.config/dotfiles/env"
 fi
 
 # Read the config from the repo for this run; [dotfiles] then links it into

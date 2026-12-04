@@ -5,7 +5,7 @@
 # so it never updates them; run `gh skill update --all` for that.
 #
 # Skills that a tool installs itself (rex, Xirp) are left to that tool.
-# Personal skills install only when ~/.config/homebrew/env says "personal".
+# Personal skills install only when ~/.config/dotfiles/env says "personal".
 
 skills="$HOME/.claude/skills"
 
@@ -32,7 +32,7 @@ install planetscale/database-skills mysql mysql
 install planetscale/database-skills postgres postgres
 install agavra/tuicr tuicr tuicr
 
-if [ "$(cat "$HOME/.config/homebrew/env" 2>/dev/null)" = personal ]; then
+if [ "$(cat "$HOME/.config/dotfiles/env" 2>/dev/null)" = personal ]; then
 	# 21 Mac app skills. bama is one of them, so its folder marks the set.
 	install daveebbelaar/bama bama --all
 	nasdeploy="$HOME/src/tarebyte/nasdeploy/skills/nasdeploy"

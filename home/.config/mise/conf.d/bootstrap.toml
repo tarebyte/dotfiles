@@ -4,7 +4,7 @@
 # `mise dot apply` applies only [dotfiles]. Codespaces never read this file.
 
 [settings.dotfiles]
-# The one place that names the clone path. It is absolute because mise
+# The clone path; [tasks.skills] names it too. It is absolute because mise
 # resolves relative paths from the link in ~/.config/mise, not from the repo.
 root = "~/src/tarebyte/dotfiles"
 

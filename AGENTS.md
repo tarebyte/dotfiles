@@ -24,7 +24,7 @@ Don't test bootstrap in a sandbox with its own `MISE_DATA_DIR` while the real `~
 
 ## Dotfiles
 
-- The repo must be cloned at `~/src/tarebyte/dotfiles`, the path in `dotfiles.root`. mise resolves relative paths from the link in `~/.config/mise`, so the path is absolute.
+- The repo must be cloned at `~/src/tarebyte/dotfiles`, the path in `dotfiles.root` and the `skills` task. mise resolves relative paths from the link in `~/.config/mise`, so the path is absolute.
 - One group, `[dotfile_groups.home]`, links each file Git tracks in `home/` into `~` (`manifest = "git"`). Untracked files are never linked, so `.gitignore` is the only ignore list.
 - The group creates real directories and links each file, so runtime writes such as `fish_variables` land in `$HOME`, not in the repo.
 - Files that are rendered or merged, not linked, are `entries` of the group: the git config, `allowed_signers`, and `~/.claude/settings.json`.
@@ -44,7 +44,7 @@ To remove a file, `git rm` it and run `mise dot apply`. mise removes links whose
 - Keep hooks out of the template; per-Mac apps (Xirp, rex) install them. The shared `statusLine` undoes Xirp's wrapper on each apply.
 - Work-only instructions go in untracked `~/.claude/rules/`.
 
-Skills come from three places. Skills written here live in `home/.claude/skills/` and reach every Mac. `mise run skills` runs `script/install-skills`, which installs third-party skills with `gh skill`. `mise bootstrap` runs it through its `bootstrap` task. To add a skill, edit the script's list, and gate personal-only skills on `~/.config/homebrew/env`. Rex and Xirp install their own skills, so leave those out. Work skills stay out of this public repo.
+Skills come from three places. Skills written here live in `home/.claude/skills/` and reach every Mac. `mise run skills` runs `script/install-skills`, which installs third-party skills with `gh skill`. `mise bootstrap` runs it through its `bootstrap` task. To add a skill, edit the script's list, and gate personal-only skills on `~/.config/dotfiles/env`. Rex and Xirp install their own skills, so leave those out. Work skills stay out of this public repo.
 
 - The script skips a skill whose folder exists, so it never updates. Run `gh skill update --all` to update.
 - It needs `gh auth login`; without it the script prints `⚠` and exits 0. Run `mise run skills` after signing in.
@@ -90,7 +90,7 @@ Notes:
 
 mise owns language runtimes, every tool Neovim invokes, and tools Homebrew does not have (`npm:cf`). Declare those in `home/.config/mise/config.toml`; Mason is disabled, so a server missing from mise never attaches. Everything else goes in the Brewfile, because Homebrew can't see packages that mise installs.
 
-- **Per-Mac packages** sit in an `if brew_env == "personal"` block in the Brewfile. Each Mac names its environment in untracked `~/.config/homebrew/env`, written by `BREW_ENV=personal script/setup`. A Mac without it skips those packages, and `brew bundle cleanup --force` there would uninstall them.
+- **Per-Mac packages** sit in an `if brew_env == "personal"` block in the Brewfile. Each Mac names its environment in untracked `~/.config/dotfiles/env`, written by `DOTFILES_ENV=personal script/setup`. A Mac without it skips those packages, and `brew bundle cleanup --force` there would uninstall them.
 - **`HOMEBREW_BUNDLE_FILE_GLOBAL`** is set by fish. Setting `XDG_CONFIG_HOME` instead would move lazygit's config. `bootstrap.toml` passes `--file`, because fish has not run on a first setup.
 - **`ruby-lsp`** comes from a `postinstall` hook on `ruby`, because the `gem` backend's isolated `GEM_HOME` can't see `ruby-lsp-rails`. Reinstalling ruby with `--force` discards hand-installed gems.
 - **PATH order:** `config.fish` activates `~/.local/bin/mise` after the Homebrew block, so in fish a mise tool wins. In GUI apps and other shells the Homebrew copy wins. Debug with `mise which <tool>` and `type -a <tool>`. mise's `rust` puts `~/.cargo/bin` first, so a `cargo install`ed binary can shadow a mise pin.

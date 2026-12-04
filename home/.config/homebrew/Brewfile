@@ -3,8 +3,8 @@
 # removals with `brew bundle cleanup --global`; add `--force` to remove.
 
 # This Mac's environment ("personal" or "work"), from the untracked
-# ~/.config/homebrew/env that `BREW_ENV=... script/setup` writes.
-brew_env = File.read(File.expand_path("~/.config/homebrew/env")).strip rescue ""
+# ~/.config/dotfiles/env that `DOTFILES_ENV=... script/setup` writes.
+brew_env = File.read(File.expand_path("~/.config/dotfiles/env")).strip rescue ""
 
 brew "bat"
 brew "diff-so-fancy"
