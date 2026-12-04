@@ -91,7 +91,8 @@ jobs:
       - name: Install base dependencies
         run: |
           apt-get update
-          apt-get install -y build-essential curl git perl
+          # ripgrep stands in for a tool the image already has.
+          apt-get install -y build-essential curl git perl ripgrep
       - uses: actions/checkout@v6
       - name: Run the Codespaces setup
         shell: bash  # -eo pipefail, so the installer's exit status counts
@@ -100,3 +101,5 @@ jobs:
           script/install-codespace-tools | tee "$RUNNER_TEMP/install.log"
           # Plugin and parser failures only warn, so fail the job on them here.
           ! grep '⚠' "$RUNNER_TEMP/install.log"
+          # The image's ripgrep was kept, so no rg link shadows it.
+          [ ! -e "$HOME/.local/bin/rg" ]

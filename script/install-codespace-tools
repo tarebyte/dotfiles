@@ -1,8 +1,8 @@
 #!/bin/bash
 #
-# Install the CLI tools in codespaces/mise.toml, link each binary into
-# ~/.local/bin, then install Neovim and tmux plugins. mise is never activated,
-# so rbenv and project .tool-versions files are untouched. Invoked by
+# Install the CLI tools in codespaces/mise.toml that the image lacks, link each
+# binary into ~/.local/bin, then install Neovim and tmux plugins. mise is never
+# activated, so rbenv and project .tool-versions files are untouched. Invoked by
 # `script/setup` in Codespaces. Safe to re-run; it also updates the tools.
 
 set -euo pipefail
@@ -12,24 +12,54 @@ LOCAL_BIN="$HOME/.local/bin"
 
 mkdir -p "$HOME/.local/state/dotfiles" "$LOCAL_BIN"
 exec > >(tee -i "$HOME/.local/state/dotfiles/bootstrap.log") 2>&1
+# The image's PATH, without the links this script makes.
+IMAGE_PATH=$(printf %s ":$PATH:" | sed "s#:$LOCAL_BIN:#:#g")
 # No shell profile has added ~/.local/bin yet.
 export PATH="$LOCAL_BIN:$PATH"
 
-MISE="$LOCAL_BIN/mise"
+# Off PATH, so a project script that runs `mise install` cannot change the
+# image's runtimes.
+MISE="$HOME/.local/share/dotfiles/mise"
 [ -x "$MISE" ] || curl -fsSL https://mise.run | MISE_INSTALL_PATH="$MISE" sh
 
 echo "==> Installing tools with mise..."
 # Read only codespaces/mise.toml, from $HOME so no project config applies.
 export MISE_GLOBAL_CONFIG_FILE="$REPO_ROOT/codespaces/mise.toml" MISE_YES=1
 cd "$HOME"
-"$MISE" install
 
-# Link every executable in each tool's bin directory. Some directories also
-# hold docs and licenses, so skip files that are not executable. -H follows
-# a bin path that is itself a link, such as installs/tree-sitter/latest.
-"$MISE" bin-paths | while read -r dir; do
-  find -H "$dir" -maxdepth 1 \( -type f -o -type l \) -perm -u+x -exec ln -sf {} "$LOCAL_BIN/" \;
-done
+# image_bin TOOL: the binary that tells whether the image already has TOOL.
+image_bin() {
+  case $1 in
+  ripgrep) echo rg ;;
+  aqua:neovim/neovim) echo nvim ;;
+  aqua:tmux/tmux-builds) echo tmux ;;
+  *) echo "${1##*/}" ;;
+  esac
+}
+
+# Install only the tools the image lacks, so the image's copies stay in charge.
+tools=()
+while read -r tool _; do
+  bin=$(image_bin "$tool")
+  if (PATH=$IMAGE_PATH command -v "$bin" >/dev/null); then
+    echo "  skipping $tool: the image has $bin"
+    # Drop a link from an earlier run, so it no longer shadows the image's copy.
+    if [ -L "$LOCAL_BIN/$bin" ]; then rm "$LOCAL_BIN/$bin"; fi
+    continue
+  fi
+  tools+=("$tool")
+done < <("$MISE" ls --current --no-header)
+
+# With no tool names, mise would install and list every tool, so guard.
+if [ ${#tools[@]} -gt 0 ]; then
+  "$MISE" install "${tools[@]}"
+  # Link every executable in each tool's bin directory. Some directories also
+  # hold docs and licenses, so skip files that are not executable. -H follows
+  # a bin path that is itself a link, such as installs/tree-sitter/latest.
+  "$MISE" bin-paths "${tools[@]}" | while read -r dir; do
+    find -H "$dir" -maxdepth 1 \( -type f -o -type l \) -perm -u+x -exec ln -sf {} "$LOCAL_BIN/" \;
+  done
+fi
 nvim --version >/dev/null
 
 echo "==> Syncing Neovim plugins and tree-sitter parsers..."
