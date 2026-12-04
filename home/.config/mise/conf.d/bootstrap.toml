@@ -35,8 +35,9 @@ required = "Run `mise vars prompt` to set git_signingkey"
 "~/.config/git/config" = { source = "~/src/tarebyte/dotfiles/templates/git-config.tmpl", mode = "template" }
 "~/.config/local/git/allowed_signers" = { source = "~/src/tarebyte/dotfiles/templates/allowed_signers.tmpl", mode = "template" }
 # Claude Code rewrites this file, so mise owns only the keys in the template
-# (deep-merged; arrays are replaced) and leaves the rest to each Mac. Hooks and
-# statusLine stay per-Mac. Removing a key from the template does not remove it
+# (deep-merged; arrays are replaced) and leaves the rest to each Mac. Hooks
+# come from per-Mac apps, so they stay out. statusLine is shared, which also
+# undoes Xirp's wrapper. Removing a key from the template does not remove it
 # from the file.
 "~/.claude/settings.json/shared" = { source = "~/src/tarebyte/dotfiles/templates/claude-settings.json", merge = true }
 
