@@ -13,6 +13,10 @@ root = "{{ config_source | canonicalize | dirname | dirname | dirname | dirname 
 prompt = "This Mac's environment (personal or work)"
 required = "Run `mise vars prompt` to set dotfiles_env"
 
+[vars.git_name]
+prompt = "Git name (Your Name)"
+required = "Run `mise vars prompt` to set git_name"
+
 [vars.git_email]
 prompt = "Git email"
 required = "Run `mise vars prompt` to set git_email"
@@ -20,6 +24,10 @@ required = "Run `mise vars prompt` to set git_email"
 [vars.git_signingkey]
 prompt = "SSH signing public key (ssh-ed25519 AAAA...)"
 required = "Run `mise vars prompt` to set git_signingkey"
+
+[vars.github_user]
+prompt = "GitHub username"
+required = "Run `mise vars prompt` to set github_user"
 
 # home/ mirrors $HOME. The group links each file Git tracks into ~, so a new
 # file in home/ needs no config, and keeps real directories, so runtime writes

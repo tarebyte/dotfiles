@@ -18,13 +18,13 @@ Run `mise run test` after editing a script, and `mise run lint` after editing fi
 | `mise dot apply` | Apply only the dotfiles: links, the git config, `allowed_signers`, and the shared Claude Code settings. Run it after adding a file to `home/` or editing a template. |
 | `mise bootstrap status`, `mise dot status` | Show what differs from the config. |
 | `brew bundle --global` | Install packages after editing `home/.Brewfile`. `brew bundle cleanup --global` previews removals; `--force` removes them. |
-| `mise vars prompt` | Ask for the per-Mac vars (`dotfiles_env`, `git_email`, `git_signingkey`) that have no saved answer. |
+| `mise vars prompt` | Ask for the per-Mac vars (`dotfiles_env`, `git_name`, `git_email`, `git_signingkey`, `github_user`) that have no saved answer. |
 
 Don't test bootstrap in a sandbox with its own `MISE_DATA_DIR` while the real `~/.local/share/mise/shims` is on PATH. A `--dry-run` there installed Go, and the `go:` tools looped through the real shim until the Mac ran out of processes. Use `mise dot apply` in a sandbox, or `mise bootstrap --dry-run` against the real config.
 
 ## Dotfiles
 
-- The repo can be cloned anywhere. `dotfiles.root` is a Tera template that resolves the link to `bootstrap.toml` and walks up to the repo. A plain relative path would resolve from the link in `~/.config/mise`, not from the repo.
+- The repo can be cloned anywhere. `dotfiles.root` is a Tera template that resolves the link to `bootstrap.toml` and walks up to the repo. A plain relative path would resolve from the link in `~/.config/mise`, not from the repo. After moving the clone, run `script/setup` from the new path to relink everything.
 - One group, `[dotfile_groups.home]`, links each file Git tracks in `home/` into `~` (`manifest = "git"`). Untracked files are never linked, so `.gitignore` is the only ignore list.
 - The group creates real directories and links each file, so runtime writes such as `fish_variables` land in `$HOME`, not in the repo.
 - Files that are rendered or merged, not linked, are `entries` of the group: the git config, `allowed_signers`, `~/.config/dotfiles/env`, and `~/.claude/settings.json`.
@@ -53,8 +53,8 @@ Skills come from three places. Skills written here live in `home/.claude/skills/
 
 The git config is rendered into a real file, not linked, because VS Code Dev Containers copy `~/.config/git/config` verbatim and skip `[include]` ([vscode-remote-release#3331](https://github.com/microsoft/vscode-remote-release/issues/3331)).
 
-- `home/.config/git/config` is a Tera template. `[user]` takes `{{ vars.git_email }}` and `{{ vars.git_signingkey }}`; keep `{{`, `{%`, and `{#` out of the rest of the file. Edit it, then run `mise dot apply`. Never edit `~/.config/git/config`.
-- `git_email` and `git_signingkey` are mise vars, saved per Mac in `$MISE_STATE_DIR/vars.toml`. Change one with `mise vars git_email=...`, then `mise dot apply`. The signing key is an SSH public key, and mise does not validate it.
+- `home/.config/git/config` is a Tera template. `[user]` takes `{{ vars.git_name }}`, `{{ vars.git_email }}`, and `{{ vars.git_signingkey }}`, and `[github]` takes `{{ vars.github_user }}`; keep `{{`, `{%`, and `{#` out of the rest of the file. Edit it, then run `mise dot apply`. Never edit `~/.config/git/config`.
+- `git_name`, `git_email`, `git_signingkey`, and `github_user` are mise vars, saved per Mac in `$MISE_STATE_DIR/vars.toml`. Change one with `mise vars git_email=...`, then `mise dot apply`. The signing key is an SSH public key, and mise does not validate it.
 - `home/.config/local/git/allowed_signers` renders the same vars so Git can verify its own signatures.
 - `home/.config/git/config.darwin` is linked and `[include]`d. It turns on commit signing and sets the `gh auth git-credential` helper and 1Password's `op-ssh-sign`. Keep signing and these Mac paths out of the template, because Dev Containers copy it.
 - `home/.ssh/config` points `IdentityAgent` at 1Password and includes `~/.ssh/config.d/*`. Per-host SSH config goes there, never in `home/`. Starters are in `templates/`.

@@ -37,7 +37,5 @@ install agavra/tuicr tuicr tuicr
 if [ "$(cat "$HOME/.config/dotfiles/env" 2>/dev/null)" = personal ]; then
 	# 21 Mac app skills. bama is one of them, so its folder marks the set.
 	install daveebbelaar/bama bama --all
-	nasdeploy="$HOME/src/tarebyte/nasdeploy/skills/nasdeploy"
-	[ -d "$nasdeploy" ] && ln -sfn "$nasdeploy" "$skills/nasdeploy"
 fi
 exit 0

@@ -54,7 +54,7 @@
 	auto = 0
 
 [github]
-	user = tarebyte
+	user = {{ vars.github_user }}
 
 [init]
 	defaultBranch = main
@@ -72,7 +72,7 @@
 	default = current
 
 [user]
-	name = Mark Tareshawty
+	name = {{ vars.git_name }}
 	email = {{ vars.git_email }}
 	signingkey = {{ vars.git_signingkey }}
 

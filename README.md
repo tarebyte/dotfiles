@@ -36,10 +36,10 @@ This setup is personal. It makes fish the login shell, changes macOS preferences
 git clone https://github.com/tarebyte/dotfiles ~/src/tarebyte/dotfiles && cd ~/src/tarebyte/dotfiles && ./script/setup
 ```
 
-The first run installs Homebrew and mise, then asks for this Mac's environment and for the email and SSH signing public key that Git uses.
+The first run installs Homebrew and mise, then asks for this Mac's environment, the name, email, and SSH signing public key that Git uses, and your GitHub username.
 
 - The environment, `personal` or `work`, selects the per-Mac Brewfile packages and Claude Code skills. Change it with `mise vars dotfiles_env=work`, then run `mise dot apply`.
-- The clone path must stay `~/src/tarebyte/dotfiles`. In a fork, change `root` under `[settings.dotfiles]` in `bootstrap.toml` and the path the `dotfiles` job links in `.github/workflows/ci.yml`.
+- You can clone the repository anywhere. To move it later, run `./script/setup` again from the new path.
 
 ### Codespaces
 
@@ -65,7 +65,7 @@ Run `mise trust` in the repository once on each Mac before you use `mise run`.
 | To change | Edit | Then run |
 |---|---|---|
 | Git config | `home/.config/git/config` | `mise dot apply` |
-| Git email or signing key | `mise vars git_email=...` or `mise vars git_signingkey=...` | `mise dot apply` |
+| Git name, email, signing key, or GitHub user | `mise vars git_name=...`, `mise vars git_email=...`, `mise vars git_signingkey=...`, or `mise vars github_user=...` | `mise dot apply` |
 | A dotfile | the file under `home/`; `git add` a new one, because mise links only tracked files | `mise dot apply` |
 | Homebrew packages | `home/.Brewfile`; per-Mac packages go in an environment block such as `personal` | `brew bundle --global` |
 | Machine setup: links, preferences, and hooks | `home/.config/mise/conf.d/bootstrap.toml` | `mise bootstrap` |
