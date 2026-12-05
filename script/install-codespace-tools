@@ -65,27 +65,28 @@ if [ ${#tools[@]} -gt 0 ]; then
   "$MISE" bin-paths "${tools[@]}" | while read -r dir; do
     find -H "$dir" -maxdepth 1 \( -type f -o -type l \) -perm -u+x -exec ln -sf {} "$LOCAL_BIN/" \;
   done
+  # A tool whose binary differs from its name needs an image_bin case. Without
+  # one, the skip checks the wrong name and this copy shadows the image's.
+  for tool in "${tools[@]}"; do
+    [ -e "$LOCAL_BIN/$(image_bin "$tool")" ] || echo "  ⚠ image_bin has no case for $tool"
+  done
 fi
 nvim --version >/dev/null
 
 echo "==> Syncing Neovim plugins and tree-sitter parsers..."
 # Plugins and parsers also install on first launch, so failures only warn.
-nvim_headless() { timeout 600 nvim --headless "$@" +qa </dev/null; }
-nvim_headless "+Lazy! sync" || echo "  ⚠ Lazy sync reported errors"
-# nvim-treesitter's install() is async, so block on it with wait(). It reports
-# failed parsers without raising, so check that every wanted one is installed.
-# LazyVim may start its own install of the same parsers on startup, and two
-# installs of one parser can collide, so retry once.
-ts_install="+lua local ok, missing = pcall(function() local ts = require('nvim-treesitter'); local want = LazyVim.opts('nvim-treesitter').ensure_installed; ts.install(want):wait(300000); local have = {}; for _, l in ipairs(ts.get_installed()) do have[l] = true end; return vim.tbl_filter(function(l) return not have[l] end, want) end); if not ok or #missing > 0 then io.stderr:write('missing parsers: ' .. vim.inspect(missing) .. '\n'); vim.cmd('cquit 1') end"
-nvim_headless "$ts_install" || nvim_headless "$ts_install" ||
-  echo "  ⚠ tree-sitter parser install reported errors"
+# Loading nvim-treesitter makes LazyVim start an async install of the missing
+# ensure_installed parsers. Wait for that install in the same session; a
+# second install of the same parsers would collide with it.
+ts_wait="+lua local ok, missing = pcall(function() local ts = require('nvim-treesitter'); local want = LazyVim.opts('nvim-treesitter').ensure_installed; local function missing() local have = {}; for _, l in ipairs(ts.get_installed()) do have[l] = true end; return vim.tbl_filter(function(l) return not have[l] end, want) end; vim.wait(300000, function() return #missing() == 0 end, 500); return missing() end); if not ok or #missing > 0 then io.stderr:write('missing parsers: ' .. vim.inspect(missing) .. '\n'); vim.cmd('cquit 1') end"
+timeout 600 nvim --headless "+Lazy! sync" "$ts_wait" +qa </dev/null ||
+  echo "  ⚠ Neovim plugin or parser install reported errors"
 
 echo "==> Installing tmux plugins..."
 # On macOS, [bootstrap.repos] and a post-tools hook in bootstrap.toml do this.
-export TMUX_PLUGIN_MANAGER_PATH="$HOME/.tmux/plugins/"
-if [ -d "$HOME/.tmux/plugins/tpm" ] ||
-  git clone --depth 1 https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"; then
-  "$HOME/.tmux/plugins/tpm/bin/install_plugins" || echo "  ⚠ tmux plugin install reported errors"
+if "$MISE" bootstrap repos apply; then
+  TMUX_PLUGIN_MANAGER_PATH="$HOME/.tmux/plugins/" "$HOME/.tmux/plugins/tpm/bin/install_plugins" ||
+    echo "  ⚠ tmux plugin install reported errors"
 else
   echo "  ⚠ TPM clone failed"
 fi

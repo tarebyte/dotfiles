@@ -2,7 +2,7 @@
 # `mise dot apply` applies only [dotfiles]. Codespaces never read this file.
 
 [settings.dotfiles]
-# The clone path; [tasks.skills] names it too. It is absolute because mise
+# The clone path. It is absolute because mise
 # resolves relative paths from the link in ~/.config/mise, not from the repo.
 root = "~/src/tarebyte/dotfiles"
 
@@ -32,7 +32,7 @@ manifest = "git"
 # copy it verbatim and skip [include].
 "~/.config/git/config" = { mode = "template" }
 "~/.config/local/git/allowed_signers" = { mode = "template" }
-# This Mac's dotfiles_env, read by the Brewfile and script/install-skills.
+# This Mac's dotfiles_env, read by the Brewfile and the skills task.
 "~/.config/dotfiles/env" = { mode = "template" }
 # Claude Code rewrites this file, so mise owns only the keys in the template
 # (deep-merged; arrays are replaced) and leaves the rest to each Mac. Hooks
@@ -44,7 +44,8 @@ manifest = "git"
 # fzf.fish, loaded by config.fish. Bump ref to update it.
 [bootstrap.repos]
 "~/.local/share/fzf.fish" = { url = "https://github.com/PatrickF1/fzf.fish.git", ref = "v11.0" }
-# tmux plugin manager, pinned to a master commit. Bump ref to update it.
+# tmux plugin manager, pinned to a master commit. Bump ref here and in
+# codespaces/mise.toml to update it.
 # The post-tools hook installs the plugins it lists.
 "~/.tmux/plugins/tpm" = { url = "https://github.com/tmux-plugins/tpm.git", ref = "99469c4a9b1ccf77fade25842dc7bafbc8ce9946" }
 
@@ -81,11 +82,8 @@ run = [
   "~/.local/bin/mise exec -- nvim --headless '+Lazy! install' +qa",
 ]
 
-# Claude Code skills. `mise bootstrap` runs the bootstrap task last; run
-# `mise run skills` alone after `gh auth login`.
-[tasks.skills]
-description = "Install missing third-party Claude Code skills"
-run = "~/src/tarebyte/dotfiles/script/install-skills"
-
+# Claude Code skills, from the file task in ../tasks/skills. `mise bootstrap`
+# runs the bootstrap task last; run `mise run skills` alone after
+# `gh auth login`.
 [tasks.bootstrap]
 depends = ["skills"]

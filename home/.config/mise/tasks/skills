@@ -1,8 +1,10 @@
 #!/bin/sh
+#MISE description="Install missing third-party Claude Code skills"
 #
-# Installs third-party Claude Code skills into ~/.claude/skills. Run by the
-# `skills` mise task in bootstrap.toml. It skips skills that are already there,
-# so it never updates them; run `gh skill update --all` for that.
+# Installs third-party Claude Code skills into ~/.claude/skills. A global mise
+# file task: `mise run skills`, and `mise bootstrap` through its bootstrap
+# task. It skips skills that are already there, so it never updates them; run
+# `gh skill update --all` for that.
 #
 # Skills that a tool installs itself (rex, Xirp) are left to that tool.
 # Personal skills install only when ~/.config/dotfiles/env says "personal".
@@ -12,7 +14,7 @@ skills="$HOME/.claude/skills"
 # Anonymous GitHub API calls hit the rate limit before bama's 21 skills are
 # fetched, so wait for `gh auth login` instead of failing bootstrap.
 if ! gh auth token >/dev/null 2>&1; then
-	echo "⚠ Skipped Claude Code skills: run gh auth login, then script/install-skills" >&2
+	echo "⚠ Skipped Claude Code skills: run gh auth login, then mise run skills" >&2
 	exit 0
 fi
 
@@ -25,7 +27,7 @@ install() {
 	[ -e "$skills/$skill" ] && return
 	gh skill install "$repo" "$@" --force --agent claude-code --scope user </dev/null && return
 	rm -rf "${skills:?}/$skill"
-	echo "⚠ Could not install $skill from $repo; run script/install-skills again" >&2
+	echo "⚠ Could not install $skill from $repo; run mise run skills again" >&2
 }
 
 install planetscale/database-skills mysql mysql

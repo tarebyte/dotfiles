@@ -1,21 +1,11 @@
-# Runtime state that tools write into their config directories. mise links
-# files one by one (symlink-each), so these writes land in real $HOME paths,
-# not here; ignore them in case one leaks back. mise deploys only files Git
-# tracks (manifest = "git"), so an ignored file is never linked.
-
-# Fish universal variables and state that other tools write.
-home/.config/fish/fish_variables
-home/.config/fish/conf.d/
-home/.config/fish/completions/
+# mise deploys only files Git tracks (manifest = "git"), so an ignored file is
+# never linked.
 
 # Machine-local env with secrets. Only the .example is tracked.
 home/.config/fish/local_env.fish
 
-# fzf state. Only config is tracked.
-home/.config/fzf/history
-home/.config/fzf/tmp/
-
-# Ignore lazyvim lock file.
+# Codespaces link the whole Neovim directory, so lazy.nvim writes its lock
+# file here.
 home/.config/nvim/lazy-lock.json
 
 # Claude Code local settings for this checkout.

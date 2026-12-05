@@ -15,3 +15,7 @@ ripgrep = "latest"
 fzf = "latest"
 lazygit = "latest"
 "github:so-fancy/diff-so-fancy" = "latest"
+
+# tmux plugin manager, at the same ref as bootstrap.toml. Keep them in step.
+[bootstrap.repos]
+"~/.tmux/plugins/tpm" = { url = "https://github.com/tmux-plugins/tpm.git", ref = "99469c4a9b1ccf77fade25842dc7bafbc8ce9946" }

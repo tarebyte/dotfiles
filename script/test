@@ -14,7 +14,7 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
-git ls-files -z 'script/*' | xargs -0 shellcheck -x || exit 1
+git ls-files -z 'script/*' home/.config/mise/tasks | xargs -0 shellcheck -x || exit 1
 
 if [ -t 1 ]; then
     RED='\033[0;31m'
@@ -70,9 +70,10 @@ test_codespace_links_and_git_config() {
     compgen -G "$home/.config/nvim.backup.*" > /dev/null \
 	|| { echo "existing nvim config was not moved aside"; exit 1; }
 
-    local config="$home/.config/git/config" template="$REPO_ROOT/home/.config/git/config"
-    [ "$(git config --file "$config" --list)" = "$(git config --file "$template" --get-regexp '^(alias\.|core\.pager$|interactive\.difffilter$|color\.diff)' | sed 's/ /=/')" ] \
-	|| { echo "git config should hold exactly the template's aliases and diff-so-fancy keys"; git config --file "$config" --list; exit 1; }
+    local config="$home/.config/git/config"
+    # Identity, signing, and the Mac-only include stay with the Codespace.
+    ! git config --file "$config" --get-regexp '^(user|commit|include)\.' \
+	|| { echo "git config should not copy identity, signing, or includes"; exit 1; }
     [[ $(git config --file "$config" --get core.pager) == *diff-so-fancy* ]] \
 	|| { echo "diff-so-fancy pager missing"; exit 1; }
     git config --file "$config" --get alias.co >/dev/null \

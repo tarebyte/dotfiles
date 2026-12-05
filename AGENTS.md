@@ -24,7 +24,7 @@ Don't test bootstrap in a sandbox with its own `MISE_DATA_DIR` while the real `~
 
 ## Dotfiles
 
-- The repo must be cloned at `~/src/tarebyte/dotfiles`, the path in `dotfiles.root` and the `skills` task. mise resolves relative paths from the link in `~/.config/mise`, so the path is absolute.
+- The repo must be cloned at `~/src/tarebyte/dotfiles`, the path in `dotfiles.root`. mise resolves relative paths from the link in `~/.config/mise`, so the path is absolute.
 - One group, `[dotfile_groups.home]`, links each file Git tracks in `home/` into `~` (`manifest = "git"`). Untracked files are never linked, so `.gitignore` is the only ignore list.
 - The group creates real directories and links each file, so runtime writes such as `fish_variables` land in `$HOME`, not in the repo.
 - Files that are rendered or merged, not linked, are `entries` of the group: the git config, `allowed_signers`, `~/.config/dotfiles/env`, and `~/.claude/settings.json`.
@@ -44,7 +44,7 @@ To remove a file, `git rm` it and run `mise dot apply`. mise removes links whose
 - Keep hooks out of the template; per-Mac apps (Xirp, rex) install them. The shared `statusLine` undoes Xirp's wrapper on each apply.
 - Work-only instructions go in untracked `~/.claude/rules/`.
 
-Skills come from three places. Skills written here live in `home/.claude/skills/` and reach every Mac. `mise run skills` runs `script/install-skills`, which installs third-party skills with `gh skill`. `mise bootstrap` runs it through its `bootstrap` task. To add a skill, edit the script's list, and gate personal-only skills on `~/.config/dotfiles/env`. Rex and Xirp install their own skills, so leave those out. Work skills stay out of this public repo.
+Skills come from three places. Skills written here live in `home/.claude/skills/` and reach every Mac. `mise run skills` runs the global file task `home/.config/mise/tasks/skills`, which installs third-party skills with `gh skill`. `mise bootstrap` runs it through its `bootstrap` task. To add a skill, edit the script's list, and gate personal-only skills on `~/.config/dotfiles/env`. Rex and Xirp install their own skills, so leave those out. Work skills stay out of this public repo.
 
 - The script skips a skill whose folder exists, so it never updates. Run `gh skill update --all` to update.
 - It needs `gh auth login`; without it the script prints `⚠` and exits 0. Run `mise run skills` after signing in.
@@ -66,7 +66,7 @@ In Codespaces, `script/setup-codespace` writes a git config with only the templa
 - `script/setup` touches `~/.local/state/gh-csd/setup-ready` after `setup-codespace` and `setup-complete` after `install-codespace-tools`. The `gh csd` extension watches both.
 - `script/setup-codespace` adds one line to `~/.bashrc` and `~/.zshrc` that sources `codespaces/shellrc`. Keep `shellrc` valid in both bash and zsh. Per-Codespace overrides go in `~/.shellrc.local`.
 - `script/install-codespace-tools` installs mise to `~/.local/share/dotfiles/mise`, off `PATH`, so project scripts cannot run it. It installs `codespaces/mise.toml` and links every executable in each tool's bin directory into `~/.local/bin`. Keep language runtimes out, so rbenv, the image's runtimes, and project `.tool-versions` files stay in charge.
-- The script skips any tool whose binary the image already has, so the image's version wins. `image_bin` maps a tool to its binary; it defaults to the last part of the tool name, so add a case only when the binary differs.
+- The script skips any tool whose binary the image already has, so the image's version wins. `image_bin` maps a tool to its binary; it defaults to the last part of the tool name, so add a case only when the binary differs. A missing case prints a `⚠` line, which fails CI.
 - Plugin failures print a `⚠` line and do not fail the script, because plugins also install on first launch. CI fails on them.
 - The supported floor is Ubuntu 24.04, because tree-sitter's prebuilt CLI needs its glibc (2.39).
 - Codespaces get no fish, Starship, Homebrew, or Claude Code files, and no language servers, so `lsp.lua` attaches fewer servers there.
@@ -75,7 +75,7 @@ Shell features usually need both `config.fish` and `codespaces/shellrc`. Per-hos
 
 ## CI
 
-`.github/workflows/ci.yml` runs `mise run test`, `lint:fish`, and `lint:lua`, plus two jobs:
+`.github/workflows/ci.yml` runs `mise run test` and `mise run lint`, plus two jobs:
 
 - **`dotfiles`** runs `mise dot apply` into a throwaway `HOME` and fails on any `WARN` line, because mise only warns when it ignores an entry or group.
 - **`codespace-tools`** runs both Codespaces scripts on `ubuntu:24.04`.
@@ -84,7 +84,7 @@ Notes:
 
 - shellcheck and stylua come from the repo's `mise.toml`, so CI and every Mac run the same version.
 - stylua is pinned in both the repo's `mise.toml` (for CI) and `home/.config/mise/config.toml` (for Neovim). Bump both together. A new stylua major version may reformat files; commit the reflow in the same change.
-- To add a validator, add a `lint:*` task that finds files with `git ls-files`, add it to `lint`'s `depends`, and call it from CI.
+- To add a validator, add a `lint:*` task that finds files with `git ls-files`. `lint` depends on `lint:*`, so `mise run lint` and CI pick it up.
 - CI checks only the dotfiles part of `bootstrap.toml`. Run `mise bootstrap --dry-run` on a Mac after editing the rest.
 
 ## Tools: mise or Homebrew
@@ -122,7 +122,7 @@ These choices are intentional:
 
 ## tmux
 
-Prefix `Ctrl-f`, base index 1, vi copy mode, TPM plugins. Catppuccin follows the terminal's appearance through the `client-dark-theme` and `client-light-theme` hooks. On macOS, `[bootstrap.repos]` clones TPM and a `post-tools` hook installs missing tmux and Neovim plugins. Updates stay manual: `prefix + U` and `:Lazy sync`.
+Prefix `Ctrl-f`, base index 1, vi copy mode, TPM plugins. Catppuccin follows the terminal's appearance through the `client-dark-theme` and `client-light-theme` hooks. On macOS, `[bootstrap.repos]` clones TPM and a `post-tools` hook installs missing tmux and Neovim plugins. Codespaces clone TPM from `[bootstrap.repos]` in `codespaces/mise.toml`; bump its `ref` with the macOS one. Updates stay manual: `prefix + U` and `:Lazy sync`.
 
 ## macOS settings
 

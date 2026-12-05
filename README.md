@@ -39,7 +39,7 @@ git clone https://github.com/tarebyte/dotfiles ~/src/tarebyte/dotfiles && cd ~/s
 The first run installs Homebrew and mise, then asks for this Mac's environment and for the email and SSH signing public key that Git uses.
 
 - The environment, `personal` or `work`, selects the per-Mac Brewfile packages and Claude Code skills. Change it with `mise vars dotfiles_env=work`, then run `mise dot apply`.
-- The clone path must stay `~/src/tarebyte/dotfiles`. In a fork, change `root` under `[settings.dotfiles]` and the `skills` task's path in `bootstrap.toml`, and the path the `dotfiles` job links in `.github/workflows/ci.yml`.
+- The clone path must stay `~/src/tarebyte/dotfiles`. In a fork, change `root` under `[settings.dotfiles]` in `bootstrap.toml` and the path the `dotfiles` job links in `.github/workflows/ci.yml`.
 
 ### Codespaces
 
