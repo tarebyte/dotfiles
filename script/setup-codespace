@@ -2,10 +2,10 @@
 #
 # script/setup-codespace
 #
-# Configure a Codespace without stow: link the few configs that Neovim, tmux,
-# git, and ctags read, write a git config with your aliases and diff-so-fancy, and make
-# bash and zsh source codespaces/shellrc. Tool installs and plugin syncs are
-# separate scripts; script/setup runs all three. Safe to re-run.
+# Configure a Codespace: link the Neovim, tmux, git ignore, and ctags configs,
+# write a git config with the aliases and diff-so-fancy, and make bash and zsh
+# source codespaces/shellrc. script/setup runs this, then
+# script/install-codespace-tools. Safe to re-run.
 
 set -euo pipefail
 
@@ -22,17 +22,17 @@ link() {
 	ln -sfn "$src" "$target"
 }
 
-link common/.config/nvim       .config/nvim
-link common/.tmux.conf         .tmux.conf
-link common/.config/git/ignore .config/git/ignore
-link common/.ctags.d           .ctags.d
+link home/.config/nvim       .config/nvim
+link home/.tmux.conf         .tmux.conf
+link home/.config/git/ignore .config/git/ignore
+link home/.ctags.d           .ctags.d
 
 # Only the aliases and the diff-so-fancy pager with its colors. The Codespace
 # sets identity, signing, credentials, and everything else in its own config.
 GIT_KEYS='^(alias\.|core\.pager$|interactive\.difffilter$|color\.diff)'
 git_config="$HOME/.config/git/config"
 rm -f "$git_config"
-git config --file "$REPO_ROOT/templates/git-config.tmpl" --get-regexp "$GIT_KEYS" |
+git config --file "$REPO_ROOT/home/.config/git/config" --get-regexp "$GIT_KEYS" |
 	while read -r key value; do
 		git config --file "$git_config" "$key" "$value"
 	done

@@ -1,21 +1,12 @@
-# Runtime state that tools write into their config directories. Stow is
-# configured with --no-folding (see Makefile) so these writes should land
-# in real $HOME paths, not here — but we ignore them defensively in case
-# a file ever leaks back into a stow package. Keep these paths synchronized
-# with common/.stow-local-ignore so Git and Stow ignore the same state.
+# mise deploys only files Git tracks (manifest = "git"), so an ignored file is
+# never linked.
 
-# Fish universal variables and fisher-installed plugin state.
-common/.config/fish/fish_variables
-common/.config/fish/conf.d/
-common/.config/fish/completions/
+# Machine-local env with secrets. Only the .example is tracked.
+home/.config/fish/local_env.fish
 
-# Machine-local env (secrets, per-host overrides). Only the tracked
-# .example template belongs in the repo — never a real copy.
-common/.config/fish/local_env.fish
+# Codespaces link the whole Neovim directory, so lazy.nvim writes its lock
+# file here.
+home/.config/nvim/lazy-lock.json
 
-# fzf's own state (history, etc.) — config is the only tracked file.
-common/.config/fzf/history
-common/.config/fzf/tmp/
-
-# Ignore lazyvim lock file.
-common/.config/nvim/lazy-lock.json
+# Claude Code local settings for this checkout.
+.claude/settings.local.json

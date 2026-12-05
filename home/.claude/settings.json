@@ -1,0 +1,65 @@
+{
+  "outputStyle": "Plain",
+  "theme": "dark-ansi",
+  "tui": "fullscreen",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium",
+      "autoCompactWindow": "auto"
+    }
+  },
+  "promptSuggestionEnabled": false,
+  "awaySummaryEnabled": false,
+  "idleCompaction": false,
+  "skipWorkflowUsageWarning": true,
+  "env": {
+    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1"
+  },
+  "enabledPlugins": {
+    "example-skills@anthropic-agent-skills": false,
+    "lua-lsp@claude-plugins-official": true,
+    "ponytail@ponytail": true,
+    "swift-lsp@claude-plugins-official": true,
+    "gopls-lsp@claude-plugins-official": true,
+    "ruby-lsp@claude-plugins-official": true,
+    "code-simplifier@claude-plugins-official": true,
+    "claude-md-management@claude-plugins-official": true,
+    "code-review@claude-plugins-official": true,
+    "mattpocock-skills@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "anthropic-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/skills"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "agent-tools": {
+      "source": {
+        "source": "github",
+        "repo": "vale-cli/agent-tools"
+      }
+    }
+  },
+  "pluginConfigs": {
+    "vale@agent-tools": {
+      "options": {
+        "level": "error"
+      }
+    }
+  },
+  "attribution": {
+    "pr": ""
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline.sh",
+    "padding": 0
+  }
+}

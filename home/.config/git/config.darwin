@@ -1,0 +1,27 @@
+# vim:ft=gitconfig
+#
+# macOS-only git config, [include]d from the rendered main config. Dev
+# Containers copy only the main config, so these Mac paths never reach them.
+# Signing is turned on here too, so a Dev Container commits unsigned instead of
+# failing to find a signer.
+
+[commit]
+  gpgsign = true
+
+[gpg]
+  format = ssh
+
+[gpg "ssh"]
+  program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
+  # Rendered per Mac from the git_email and git_signingkey vars. Without it,
+  # `git log --show-signature` and %G? report "N" on your own commits.
+  allowedSignersFile = ~/.config/local/git/allowed_signers
+
+# gh's helper, not osxkeychain, so `gh auth login` manages the one credential.
+[credential "https://github.com"]
+  helper =
+  helper = !/opt/homebrew/bin/gh auth git-credential
+
+[credential "https://gist.github.com"]
+  helper =
+  helper = !/opt/homebrew/bin/gh auth git-credential

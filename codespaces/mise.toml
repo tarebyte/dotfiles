@@ -1,0 +1,21 @@
+# CLI tools for Codespaces. script/install-codespace-tools installs them and
+# links each binary into ~/.local/share/dotfiles/bin, which shellrc puts first
+# on PATH, so these versions win over the image's.
+# mise is never activated, so it leaves rbenv, the image's runtimes, and
+# project .tool-versions files alone. Keep language runtimes out of this file.
+#
+# Ubuntu 24.04 (glibc 2.39) is the floor. Pick musl builds where a glibc build
+# needs a newer glibc.
+[tools]
+"aqua:neovim/neovim" = "latest"
+tmux = "latest"
+tree-sitter = "latest"
+ripgrep = "latest"
+"github:sharkdp/bat" = { version = "latest", libc = "musl" }
+fzf = "latest"
+lazygit = "latest"
+"github:so-fancy/diff-so-fancy" = "latest"
+
+# tmux plugin manager, at the same ref as bootstrap.toml. Keep them in step.
+[bootstrap.repos]
+"~/.tmux/plugins/tpm" = { url = "https://github.com/tmux-plugins/tpm.git", ref = "99469c4a9b1ccf77fade25842dc7bafbc8ce9946" }

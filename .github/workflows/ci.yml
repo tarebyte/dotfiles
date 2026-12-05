@@ -3,13 +3,13 @@ on:
   push:
     branches: [main]
   pull_request:
-# Cancel any in-progress run on the same ref when a new commit lands.
-# Groups by workflow + ref so main and each PR branch have independent
-# queues — a new push to PR #42 cancels the old PR #42 run but leaves
-# a concurrent main run alone.
+# A new push cancels the in-progress run on the same ref only.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+# The repo's mise.toml defines the tasks; trust it so mise runs them.
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,172 +17,66 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v6
-      - name: Install stow and zsh
-        run: sudo apt-get update && sudo apt-get install -y stow zsh
-      # shellcheck comes from the platform package manager rather than mise
-      # (Homebrew on macOS, the runner image here), so there is nothing to
-      # install — ubuntu-latest ships it preinstalled. Its version trails
-      # Homebrew's, so a check introduced in a newer shellcheck can fire
-      # locally without failing CI; `make test` locally is the stricter gate.
-      - name: make test
-        run: make test
-  fish:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v6
+      - name: Install zsh
+        run: sudo apt-get update && sudo apt-get install -y zsh
       - uses: fish-actions/install-fish@v1
-      # Discover every tracked .fish file via git ls-files so moving fish
-      # config between stow packages (or anywhere in the tree) doesn't
-      # break this job. -n1 invokes fish once per file so a syntax error
-      # in any one file propagates through xargs as a nonzero exit.
-      - name: Validate fish syntax
-        run: git ls-files -z '*.fish' | xargs -0 -r -n1 fish -n
-  lua:
+      - uses: jdx/mise-action@v4
+      - run: mise run test
+      - run: mise run lint
+  # Applies the [dotfiles] part of bootstrap.toml into a throwaway HOME, so a
+  # bad entry fails here and not on the next Mac. mise only warns about an
+  # entry or group it ignores, so a WARN line fails the job.
+  dotfiles:
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v6
-      # Locate the directory containing stylua.toml dynamically. stylua
-      # walks up from each target file looking for a config, so passing
-      # that directory is enough — no hardcoded -f path. Immune to
-      # moving the nvim tree between packages.
-      - name: Find lua project root
-        id: lua_root
-        run: |
-          config=$(git ls-files '*stylua.toml' | head -1)
-          if [ -z "$config" ]; then
-            echo "no stylua.toml found in repo" >&2
-            exit 1
-          fi
-          echo "dir=$(dirname "$config")" >> "$GITHUB_OUTPUT"
-      # stylua's version is pinned in exactly one place
-      # (common/.config/mise/config.toml) instead of being duplicated into an
-      # action input. `install: false` then installing one tool by name avoids
-      # bootstrapping the whole [tools] table.
       - uses: jdx/mise-action@v4
         with:
           install: false
-      - name: Check formatting
-        env:
-          MISE_GLOBAL_CONFIG_FILE: common/.config/mise/config.toml
+      - name: mise dot apply
+        shell: bash  # -eo pipefail, so a failed apply fails the job
         run: |
-          mise install stylua
-          mise exec -- stylua --check "${{ steps.lua_root.outputs.dir }}"
+          export HOME=$RUNNER_TEMP/home MISE_CONFIG_DIR=$GITHUB_WORKSPACE/home/.config/mise
+          mise vars git_name=CI
+          mise vars git_email=ci@example.com
+          mise vars git_signingkey="ssh-ed25519 AAAA ci"
+          mise vars github_user=ci
+          mise vars dotfiles_env=work
+          mise dot apply --yes 2>&1 | tee "$RUNNER_TEMP/apply.log"
+          if grep WARN "$RUNNER_TEMP/apply.log"; then exit 1; fi
+          grep -q ci@example.com "$HOME/.config/git/config"
+          [ "$(cat "$HOME/.config/dotfiles/env")" = work ]
+          ruby -c "$HOME/.Brewfile"
   codespace-tools:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        # The variable that actually matters is glibc version, not distro.
-        # tree-sitter installs by running the prebuilt binary and falling back
-        # to a cargo build when it won't execute, so the matrix only needs one
-        # image on each side of that branch:
-        #   ubuntu:22.04 = glibc 2.35 -> prebuilt won't run, cargo fallback
-        #   ubuntu:24.04 = glibc 2.39 -> prebuilt binary runs directly
-        #
-        # ubuntu:22.04 is also the oldest release this repo supports. Ubuntu
-        # 20.04 (glibc 2.31) can't run the prebuilt Neovim at all, which needs
-        # GLIBC_2.33 — and unlike tree-sitter, Neovim has no source-build
-        # fallback here, so that job failed on `nvim` rather than on anything
-        # this matrix is meant to exercise. Supporting 20.04 again means
-        # teaching via_nvim to fall back to an older release or an AppImage.
-        # debian:12 (glibc 2.36) was dropped separately: it drives the same
-        # cargo fallback as 22.04 and only added build time.
-        image: ["ubuntu:22.04", "ubuntu:24.04"]
-    container:
-      image: ${{ matrix.image }}
-    env:
-      GH_TOKEN: ${{ github.token }}
-      DEBIAN_FRONTEND: noninteractive
-    steps:
-      - name: Install base dependencies
-        run: |
-          apt-get update
-          apt-get install -y sudo curl git
-      - name: Install gh CLI
-        run: |
-          curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
-            | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
-          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
-            | tee /etc/apt/sources.list.d/github-cli.list > /dev/null
-          apt-get update
-          apt-get install -y gh
-      - name: Install Rust toolchain (glibc < 2.39 uses cargo fallback)
-        if: matrix.image != 'ubuntu:24.04'
-        run: |
-          apt-get install -y build-essential libclang-dev
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-            | sh -s -- -y --profile minimal
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      - uses: actions/checkout@v6
-      - name: Run install-codespace-tools
-        run: script/install-codespace-tools
-      - name: Verify all tools installed
-        run: |
-          export PATH="$HOME/.local/bin:$PATH"
-          failed=0
-          # Run each tool's version flag WITHOUT a pipe so its own exit
-          # status is checked — a binary that's on PATH but broken at
-          # runtime (e.g. a glibc mismatch) must fail this job, not pass.
-          # diff-so-fancy has no version flag, so it's checked by presence.
-          verify() {
-            local tool=$1 flag=$2 out
-            if ! command -v "$tool" >/dev/null 2>&1; then
-              printf "  ✗ %s: NOT FOUND\n" "$tool"; failed=1; return
-            fi
-            if [ "$flag" = none ]; then
-              printf "  ✓ %s: present\n" "$tool"; return
-            fi
-            if out=$("$tool" "$flag" </dev/null 2>&1); then
-              printf "  ✓ %s: %s\n" "$tool" "$(printf '%s' "$out" | head -1)"
-            else
-              printf "  ✗ %s: present but won't run: %s\n" \
-                "$tool" "$(printf '%s' "$out" | head -1)"
-              failed=1
-            fi
-          }
-          verify nvim --version
-          verify tree-sitter --version
-          verify tmux -V
-          verify rg --version
-          verify bat --version
-          verify fzf --version
-          verify lazygit --version
-          verify diff-so-fancy none
-          exit "$failed"
-  # Reproduces the Codespaces create race: another process holds the dpkg
-  # lock (unattended-upgrades on first boot) while install-codespace-tools
-  # installs tmux through via_apt. Without DPkg::Lock::Timeout, apt-get fails
-  # at once with "Could not get lock /var/lib/dpkg/lock-frontend".
-  apt-lock:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    # The oldest Ubuntu release this repo supports. Its glibc (2.39) runs
+    # every prebuilt binary in codespaces/mise.toml, including tree-sitter.
     container:
       image: ubuntu:24.04
     env:
+      # mise reads GITHUB_TOKEN for release downloads, avoiding rate limits.
+      GITHUB_TOKEN: ${{ github.token }}
       DEBIAN_FRONTEND: noninteractive
     steps:
-      # Clear the package lists afterwards, as some Codespace images ship,
-      # so via_apt must refresh them before it can find tmux.
       - name: Install base dependencies
         run: |
           apt-get update
-          apt-get install -y sudo git python3
-          rm -rf /var/lib/apt/lists/*
+          # ripgrep stands in for an older copy of a tool the image already has.
+          apt-get install -y build-essential curl git perl ripgrep
       - uses: actions/checkout@v6
-      # apt takes fcntl locks, so flock(1) would not block it; lockf does.
-      # One step, so the background holder lives while via_apt runs.
-      - name: via_apt while dpkg lock is held
-        shell: bash
+      - name: Run the Codespaces setup
+        shell: bash  # -eo pipefail, so the installer's exit status counts
         run: |
-          python3 -c 'import fcntl, time; f = open("/var/lib/dpkg/lock-frontend", "w"); fcntl.lockf(f, fcntl.LOCK_EX); open("/tmp/locked", "w"); time.sleep(30)' &
-          until [ -f /tmp/locked ]; do sleep 0.1; done
-          source <(sed -n '/^via_apt()/,/^}/p' script/install-codespace-tools)
-          via_apt tmux
-          tmux -V
+          CODESPACES=1 script/setup | tee "$RUNNER_TEMP/install.log"
+          # gh csd watches these markers.
+          [ -e "$HOME/.local/state/gh-csd/setup-ready" ]
+          [ -e "$HOME/.local/state/gh-csd/setup-complete" ]
+          # Plugin and parser failures only warn, so fail the job on them here.
+          # set -e ignores `! cmd`, so exit explicitly.
+          if grep '⚠' "$RUNNER_TEMP/install.log"; then exit 1; fi
+          # shellrc puts the installed tools first, so they win over the image's ripgrep.
+          [ "$(DOTFILES=$PWD bash -c '. codespaces/shellrc; command -v rg')" = "$HOME/.local/share/dotfiles/bin/rg" ]

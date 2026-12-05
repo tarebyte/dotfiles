@@ -1,0 +1,21 @@
+# Machine-local fish environment. Copy this file, then edit the copy:
+#
+#     cp ~/.config/fish/local_env.fish.example ~/.config/fish/local_env.fish
+#
+# config.fish sources ~/.config/fish/local_env.fish when it exists, after the
+# shared ENV block and before the extra PATH entries. So values set here
+# override the tracked defaults, and PATH additions land ahead of
+# ~/.local/bin.
+#
+# The copy is per-machine and gitignored. Keep real secrets here or in a
+# keychain, never in a tracked file.
+#
+# Everything below is commented out; uncomment only what a given host needs.
+
+# Host-specific network or registry settings.
+# set -gx HTTPS_PROXY http://proxy.internal:3128
+# set -gx NPM_CONFIG_REGISTRY https://registry.internal/
+
+# PATH entries that belong to this machine only.
+# fish_add_path -aP $HOME/.company/bin
+# fish_add_path -aP $HOME/.orbstack/bin

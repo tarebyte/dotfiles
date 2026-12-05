@@ -1,0 +1,80 @@
+# vim:ft=gitconfig
+#
+# Git config template. mise renders it to ~/.config/git/config as a real file,
+# because VS Code Dev Containers copy that file and skip [include]. Identity
+# comes from mise vars.
+#
+# Edit this template, then run `mise dot apply`. mise overwrites
+# ~/.config/git/config.
+
+[alias]
+	br  = branch
+	co  = checkout
+	cor = "!git for-each-ref --sort=-committerdate --format='%(refname:short) (%(committerdate:relative))' refs/heads | fzf --reverse --nth=1 --preview 'git log --patch --color {1}...{1}~5' | awk '{print $1}' | xargs git checkout"
+	cp  = cherry-pick
+	st  = status -sb
+	up  = !sh -c 'git pull --rebase --prune && git log --pretty=format:\"%Cred%ae %Creset- %C(yellow)%s %Creset(%ar)\" HEAD@{1}..'
+
+[color]
+	ui = true
+
+[color "diff"]
+	meta = yellow
+	frag = magenta bold
+	commit = yellow bold
+	old = red bold
+	new = green bold
+	whitespace = red reverse
+
+[color "diff-highlight"]
+	oldNormal = red bold
+	oldHighlight = red bold 52
+	newNormal = green bold
+	newHighlight = green bold 22
+
+[commit]
+	verbose = true
+
+[core]
+	editor = nvim
+	excludesfile = ~/.config/git/ignore
+	pager = diff-so-fancy | less --tabs=4 -RFX
+	whitespace = trailing-space,space-before-tab,indent-with-non-tab
+
+[diff]
+	colorMoved = default
+
+[filter "lfs"]
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+
+[gc]
+	auto = 0
+
+[github]
+	user = {{ vars.github_user }}
+
+[init]
+	defaultBranch = main
+
+[interactive]
+	diffFilter = diff-so-fancy --patch
+
+[protocol]
+	version = 2
+
+[pull]
+	rebase = true
+
+[push]
+	default = current
+
+[user]
+	name = {{ vars.git_name | json_encode }}
+	email = {{ vars.git_email | json_encode }}
+	signingkey = {{ vars.git_signingkey | json_encode }}
+
+[include]
+	path = ~/.config/git/config.darwin

@@ -1,0 +1,99 @@
+# macOS machine setup: `mise bootstrap` applies all of it, and
+# `mise dot apply` applies only [dotfiles]. Codespaces never read this file.
+
+[settings.dotfiles]
+# The clone path, wherever it is: follow the link to this file, then go up from
+# home/.config/mise/conf.d to the repo. A relative path would resolve from the
+# link in ~/.config/mise, not from the repo.
+root = "{{ config_source | canonicalize | dirname | dirname | dirname | dirname | dirname }}"
+
+# Per-Mac answers, asked for once and kept in $MISE_STATE_DIR/vars.toml.
+# Change one with `mise vars git_email=...`, then run `mise dot apply`.
+[vars.dotfiles_env]
+prompt = "This Mac's environment (personal or work)"
+required = "Run `mise vars prompt` to set dotfiles_env"
+
+[vars.git_name]
+prompt = "Git name (Your Name)"
+required = "Run `mise vars prompt` to set git_name"
+
+[vars.git_email]
+prompt = "Git email"
+required = "Run `mise vars prompt` to set git_email"
+
+[vars.git_signingkey]
+prompt = "SSH signing public key (ssh-ed25519 AAAA...)"
+required = "Run `mise vars prompt` to set git_signingkey"
+
+[vars.github_user]
+prompt = "GitHub username"
+required = "Run `mise vars prompt` to set github_user"
+
+# home/ mirrors $HOME. The group links each file Git tracks into ~, so a new
+# file in home/ needs no config, and keeps real directories, so runtime writes
+# such as fish_variables stay out of the repo. mise walks home/, not ~.
+[dotfile_groups.home]
+manifest = "git"
+
+# Entries are cut out of the group's walk and deployed their own way.
+[dotfile_groups.home.entries]
+# Templates. The git config is a real file, not a symlink: Dev Containers
+# copy it verbatim and skip [include].
+"~/.config/git/config" = { mode = "template" }
+"~/.config/local/git/allowed_signers" = { mode = "template" }
+# This Mac's dotfiles_env, read by the Brewfile and the skills task.
+"~/.config/dotfiles/env" = { mode = "template" }
+# Claude Code rewrites this file, so mise owns only the keys in the template
+# (deep-merged; arrays are replaced) and leaves the rest to each Mac. Hooks
+# come from per-Mac apps, so they stay out. statusLine is shared, which also
+# undoes Xirp's wrapper. Removing a key from home/.claude/settings.json does
+# not remove it from the file.
+"~/.claude/settings.json/shared" = { merge = true }
+
+# fzf.fish, loaded by config.fish. Bump ref to update it.
+[bootstrap.repos]
+"~/.local/share/fzf.fish" = { url = "https://github.com/PatrickF1/fzf.fish.git", ref = "v11.0" }
+# tmux plugin manager, pinned to a master commit. Bump ref here and in
+# codespaces/mise.toml to update it.
+# The post-tools hook installs the plugins it lists.
+"~/.tmux/plugins/tpm" = { url = "https://github.com/tmux-plugins/tpm.git", ref = "99469c4a9b1ccf77fade25842dc7bafbc8ce9946" }
+
+[bootstrap.user]
+login_shell = "fish"
+
+# Lock Screen on the bottom-right hot corner.
+[bootstrap.settings.macos.defaults."com.apple.dock"]
+"wvous-br-corner" = 13
+"wvous-br-modifier" = 0
+
+# Caps Lock -> Control. hidutil mappings reset at login, so launchd reapplies it.
+[bootstrap.macos.launchd.agents.keyboard-remapping]
+program = "/usr/bin/hidutil"
+args = ["property", "--set", '{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":30064771129,"HIDKeyboardModifierMappingDst":30064771296}]}']
+run_at_load = true
+
+[bootstrap.hooks]
+# Homebrew owns packages, listed in ~/.Brewfile. --no-upgrade installs only
+# what is missing, so a repair run changes no versions; `brewup` upgrades. It
+# runs before the login shell step, which needs fish.
+pre-user = "brew bundle --global --no-upgrade"
+# Screenshot folder. A hook, not [bootstrap.settings.macos.defaults], because
+# mise writes defaults values as written and would need /Users/<name>.
+pre-defaults = "mkdir -p ~/Pictures/Screenshots && defaults write com.apple.screencapture location -string ~/Pictures/Screenshots && defaults write com.apple.screencapture location-screenshot -string ~/Pictures/Screenshots"
+# Dock reads hot corners at launch; SystemUIServer caches the screenshot folder.
+post-defaults = "killall Dock SystemUIServer || true"
+
+# Plugins, so a fresh Mac is complete without first opening tmux or Neovim.
+# Both commands install only what is missing; updates stay manual.
+[bootstrap.hooks.post-tools]
+run = [
+  "TMUX_PLUGIN_MANAGER_PATH=~/.tmux/plugins/ ~/.tmux/plugins/tpm/bin/install_plugins",
+  # Through mise, so Neovim finds mise tools such as tree-sitter on a first run.
+  "~/.local/bin/mise exec -- nvim --headless '+Lazy! install' +qa",
+]
+
+# Claude Code skills, from the file task in ../tasks/skills. `mise bootstrap`
+# runs the bootstrap task last; run `mise run skills` alone after
+# `gh auth login`.
+[tasks.bootstrap]
+depends = ["skills"]

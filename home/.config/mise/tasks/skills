@@ -1,0 +1,41 @@
+#!/bin/sh
+#MISE description="Install missing third-party Claude Code skills"
+#
+# Installs third-party Claude Code skills into ~/.claude/skills. A global mise
+# file task: `mise run skills`, and `mise bootstrap` through its bootstrap
+# task. It skips skills that are already there, so it never updates them; run
+# `gh skill update --all` for that.
+#
+# Skills that a tool installs itself (rex, Xirp) are left to that tool.
+# Personal skills install only when ~/.config/dotfiles/env says "personal".
+
+skills="$HOME/.claude/skills"
+
+# Anonymous GitHub API calls hit the rate limit before bama's 21 skills are
+# fetched, so wait for `gh auth login` instead of failing bootstrap.
+if ! gh auth token >/dev/null 2>&1; then
+	echo "⚠ Skipped Claude Code skills: run gh auth login, then mise run skills" >&2
+	exit 0
+fi
+
+# install REPO SKILL [GH_SKILL_ARGS...]: install unless $skills/SKILL exists.
+# A failed install can leave a partial folder, so remove it to retry next run;
+# --force then overwrites the rest of a partial --all install.
+install() {
+	repo=$1 skill=$2
+	shift 2
+	[ -e "$skills/$skill" ] && return
+	gh skill install "$repo" "$@" --force --agent claude-code --scope user </dev/null && return
+	rm -rf "${skills:?}/$skill"
+	echo "⚠ Could not install $skill from $repo; run mise run skills again" >&2
+}
+
+install planetscale/database-skills mysql mysql
+install planetscale/database-skills postgres postgres
+install agavra/tuicr tuicr tuicr
+
+if [ "$(cat "$HOME/.config/dotfiles/env" 2>/dev/null)" = personal ]; then
+	# 21 Mac app skills. bama is one of them, so its folder marks the set.
+	install daveebbelaar/bama bama --all
+fi
+exit 0

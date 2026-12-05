@@ -1,0 +1,23 @@
+# Repo tasks. CI runs the same ones. shellcheck and stylua come from here so CI
+# and every Mac run the same version; fish comes from Homebrew. Keep stylua in
+# step with home/.config/mise/config.toml, which Neovim uses.
+
+[tools]
+shellcheck = "latest"
+stylua = "v2.6.0"
+
+[tasks.test]
+description = "shellcheck and the Codespaces tests"
+run = "script/test"
+
+[tasks."lint:fish"]
+description = "fish -n on every tracked .fish file"
+run = "git ls-files -z '*.fish' | xargs -0 -r -n1 fish -n"
+
+[tasks."lint:lua"]
+description = "stylua --check on every tracked .lua file"
+run = "git ls-files -z '*.lua' | xargs -0 -r stylua --check"
+
+[tasks.lint]
+description = "All lint checks"
+depends = ["lint:*"]

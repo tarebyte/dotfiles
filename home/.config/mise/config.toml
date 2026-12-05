@@ -1,0 +1,26 @@
+# vi: ft=toml
+[tools]
+bun = "latest"
+go = "latest"
+gofumpt = "latest"
+golangci-lint = "v2.15.0"
+harper-ls = "latest"
+lua = "latest"
+node = "latest"
+# postinstall, not the `gem` backend: the backend's isolated GEM_HOME can't see
+# ruby-lsp-rails, so lsp.lua's addonSettings would configure an unloadable addon.
+ruby = { version = "4.0.10", postinstall = "gem install ruby-lsp" }
+rust = "latest"
+stylua = "v2.6.0"
+tree-sitter = "latest"
+"aqua:LuaLS/lua-language-server" = "latest"
+"go:golang.org/x/tools/cmd/goimports" = "latest"
+"go:golang.org/x/tools/gopls" = "latest"
+"npm:@tailwindcss/language-server" = "latest"
+"npm:cf" = "1.0.0-beta.26"
+
+[settings]
+auto_update = true
+
+[settings.ruby]
+compile = false

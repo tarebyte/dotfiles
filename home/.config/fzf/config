@@ -1,0 +1,3 @@
+--height 40%
+# Inside tmux, open in a floating pane; ignored outside tmux.
+--popup=bottom,40%
