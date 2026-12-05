@@ -38,8 +38,10 @@ echo "==> Syncing Neovim plugins and tree-sitter parsers..."
 # Plugins and parsers also install on first launch, so failures only warn.
 # Loading LazyVim starts an async install of the missing parsers. Install them
 # again and block: nvim-treesitter skips installed parsers and waits for ones
-# already installing. Exit 1 on a failure or after 5 minutes.
-ts_wait="+lua local ok, done = require('nvim-treesitter').install(LazyVim.opts('nvim-treesitter').ensure_installed):pwait(300000); if not (ok and done) then vim.cmd.cquit() end"
+# already installing. A wait on another install reports success even when that
+# install fails, so check that each parser exists. Exit 1 on a missing parser or
+# after 5 minutes.
+ts_wait="+lua local ts, want = require('nvim-treesitter'), LazyVim.opts('nvim-treesitter').ensure_installed; local ok = ts.install(want):pwait(300000); local have = ts.get_installed('parsers'); local missing = vim.tbl_filter(function(l) return not vim.list_contains(have, l) end, want); if not ok or #missing > 0 then io.stderr:write('missing parsers: ' .. table.concat(missing, ' ') .. '\\n'); vim.cmd.cquit() end"
 timeout 600 nvim --headless "+Lazy! sync" "$ts_wait" +qa </dev/null ||
   echo "  ⚠ Neovim plugin or parser install reported errors"
 

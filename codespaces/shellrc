@@ -21,13 +21,17 @@ export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 # -------------------------
 # Path
 # -------------------------
-# First, so the versions the config here needs win over older copies in the
-# image, such as an nvim too old for LazyVim or an fzf without --popup. Language
-# runtimes are not in this directory, so the image's stay in charge.
-case ":$PATH:" in
-  *":$HOME/.local/share/dotfiles/bin:"*) ;;
-  *) export PATH="$HOME/.local/share/dotfiles/bin:$PATH" ;;
-esac
+# ~/.local/bin holds tools that installers put there, such as Claude Code.
+# The dotfiles directory goes first, so the versions the config here needs win
+# over older copies in the image, such as an nvim too old for LazyVim or an fzf
+# without --popup. Language runtimes are not in it, so the image's stay in charge.
+for dir in "$HOME/.local/bin" "$HOME/.local/share/dotfiles/bin"; do
+  case ":$PATH:" in
+    *":$dir:"*) ;;
+    *) export PATH="$dir:$PATH" ;;
+  esac
+done
+unset dir
 
 # -------------------------
 # Aliases
@@ -46,7 +50,7 @@ alias la="ls -A"
 alias ..="cd .."
 alias ...="cd ../.."
 alias tn="tmux new-session -A -s"
-alias '+x'="chmod u+x"
+alias -- '+x'="chmod u+x"
 alias whereami="pwd"
 
 # -------------------------
