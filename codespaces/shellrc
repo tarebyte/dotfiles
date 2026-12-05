@@ -21,11 +21,12 @@ export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 # -------------------------
 # Path
 # -------------------------
-# Last, so a tool the image already has wins over the copy that
-# script/install-codespace-tools installed.
+# First, so the versions the config here needs win over older copies in the
+# image, such as an nvim too old for LazyVim or an fzf without --popup. Language
+# runtimes are not in this directory, so the image's stay in charge.
 case ":$PATH:" in
   *":$HOME/.local/share/dotfiles/bin:"*) ;;
-  *) export PATH="$PATH:$HOME/.local/share/dotfiles/bin" ;;
+  *) export PATH="$HOME/.local/share/dotfiles/bin:$PATH" ;;
 esac
 
 # -------------------------

@@ -33,7 +33,6 @@
 	newHighlight = green bold 22
 
 [commit]
-	gpgsign = true
 	verbose = true
 
 [core]

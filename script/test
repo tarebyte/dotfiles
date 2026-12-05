@@ -109,7 +109,7 @@ test_codespace_shellrc_loads() {
 	ran=1
 	# shellcheck disable=SC2016  # expanded by the child shell
 	out=$(HOME="$sandbox" DOTFILES="$REPO_ROOT" "$sh" -c \
-	    '. "$DOTFILES/codespaces/shellrc" && alias gp && case ":$PATH:" in *":$HOME/.local/share/dotfiles/bin:") ;; *) exit 1 ;; esac') \
+	    '. "$DOTFILES/codespaces/shellrc" && alias gp && case "$PATH:" in "$HOME/.local/share/dotfiles/bin:"*) ;; *) exit 1 ;; esac') \
 	    || { echo "shellrc failed in $sh"; exit 1; }
 	[[ $out == *SKIP_ALL_PREPUSH_CHECKS* ]] \
 	    || { echo "gp alias missing in $sh: $out"; exit 1; }

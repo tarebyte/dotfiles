@@ -24,7 +24,7 @@ Don't test bootstrap in a sandbox with its own `MISE_DATA_DIR` while the real `~
 
 ## Dotfiles
 
-- The repo must be cloned at `~/src/tarebyte/dotfiles`, the path in `dotfiles.root`. mise resolves relative paths from the link in `~/.config/mise`, so the path is absolute.
+- The repo can be cloned anywhere. `dotfiles.root` is a Tera template that resolves the link to `bootstrap.toml` and walks up to the repo. A plain relative path would resolve from the link in `~/.config/mise`, not from the repo.
 - One group, `[dotfile_groups.home]`, links each file Git tracks in `home/` into `~` (`manifest = "git"`). Untracked files are never linked, so `.gitignore` is the only ignore list.
 - The group creates real directories and links each file, so runtime writes such as `fish_variables` land in `$HOME`, not in the repo.
 - Files that are rendered or merged, not linked, are `entries` of the group: the git config, `allowed_signers`, `~/.config/dotfiles/env`, and `~/.claude/settings.json`.
@@ -56,7 +56,7 @@ The git config is rendered into a real file, not linked, because VS Code Dev Con
 - `home/.config/git/config` is a Tera template. `[user]` takes `{{ vars.git_email }}` and `{{ vars.git_signingkey }}`; keep `{{`, `{%`, and `{#` out of the rest of the file. Edit it, then run `mise dot apply`. Never edit `~/.config/git/config`.
 - `git_email` and `git_signingkey` are mise vars, saved per Mac in `$MISE_STATE_DIR/vars.toml`. Change one with `mise vars git_email=...`, then `mise dot apply`. The signing key is an SSH public key, and mise does not validate it.
 - `home/.config/local/git/allowed_signers` renders the same vars so Git can verify its own signatures.
-- `home/.config/git/config.darwin` is linked and `[include]`d. It sets the `gh auth git-credential` helper and 1Password's `op-ssh-sign`. Keep these Mac paths out of the template, because Dev Containers copy it.
+- `home/.config/git/config.darwin` is linked and `[include]`d. It turns on commit signing and sets the `gh auth git-credential` helper and 1Password's `op-ssh-sign`. Keep signing and these Mac paths out of the template, because Dev Containers copy it.
 - `home/.ssh/config` points `IdentityAgent` at 1Password and includes `~/.ssh/config.d/*`. Per-host SSH config goes there, never in `home/`. Starters are in `templates/`.
 
 In Codespaces, `script/setup-codespace` writes a git config with only the template's aliases, the diff-so-fancy pager, and `color.diff*`. The Codespace supplies identity, signing, and credentials.
@@ -66,7 +66,7 @@ In Codespaces, `script/setup-codespace` writes a git config with only the templa
 - `script/setup` touches `~/.local/state/gh-csd/setup-ready` after `setup-codespace` and `setup-complete` after `install-codespace-tools`. The `gh csd` extension watches both.
 - `script/setup-codespace` adds one line to `~/.bashrc` and `~/.zshrc` that sources `codespaces/shellrc`. Keep `shellrc` valid in both bash and zsh. Per-Codespace overrides go in `~/.shellrc.local`.
 - `script/install-codespace-tools` installs mise to `~/.local/share/dotfiles/mise`, off `PATH`, so project scripts cannot run it. It installs `codespaces/mise.toml` and links every executable in each tool's bin directory into `~/.local/share/dotfiles/bin`. Keep language runtimes out, so rbenv, the image's runtimes, and project `.tool-versions` files stay in charge.
-- `shellrc` appends that directory to the end of `PATH`, so a tool the image already has wins. The script installs every tool anyway; the duplicates cost a few seconds.
+- `shellrc` puts that directory first on `PATH`, so these versions win over older copies in the image, such as an nvim too old for LazyVim or an fzf without `--popup`. Runtimes are not in it, so the image's stay in charge.
 - Plugin failures print a `⚠` line and do not fail the script, because plugins also install on first launch. CI fails on them.
 - The supported floor is Ubuntu 24.04, because tree-sitter's prebuilt CLI needs its glibc (2.39).
 - Codespaces get no fish, Starship, Homebrew, or Claude Code files, and no language servers, so `lsp.lua` attaches fewer servers there.

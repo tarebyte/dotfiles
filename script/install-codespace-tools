@@ -2,7 +2,7 @@
 #
 # Install the CLI tools in codespaces/mise.toml, link each binary into
 # ~/.local/share/dotfiles/bin, then install Neovim and tmux plugins. shellrc puts
-# that directory last on PATH, so a tool the image already has wins. mise is never
+# that directory first on PATH, so these versions win over the image's. mise is never
 # activated, so rbenv and project .tool-versions files are untouched. Invoked by
 # `script/setup` in Codespaces. Safe to re-run; it also updates the tools.
 
@@ -16,7 +16,7 @@ BIN="$HOME/.local/share/dotfiles/bin"
 
 mkdir -p "$HOME/.local/state/dotfiles" "$BIN"
 exec > >(tee -i "$HOME/.local/state/dotfiles/bootstrap.log") 2>&1
-export PATH="$PATH:$BIN"
+export PATH="$BIN:$PATH"
 
 [ -x "$MISE" ] || curl -fsSL https://mise.run | MISE_INSTALL_PATH="$MISE" sh
 

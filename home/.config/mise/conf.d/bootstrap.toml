@@ -2,9 +2,10 @@
 # `mise dot apply` applies only [dotfiles]. Codespaces never read this file.
 
 [settings.dotfiles]
-# The clone path. It is absolute because mise
-# resolves relative paths from the link in ~/.config/mise, not from the repo.
-root = "~/src/tarebyte/dotfiles"
+# The clone path, wherever it is: follow the link to this file, then go up from
+# home/.config/mise/conf.d to the repo. A relative path would resolve from the
+# link in ~/.config/mise, not from the repo.
+root = "{{ config_source | canonicalize | dirname | dirname | dirname | dirname | dirname }}"
 
 # Per-Mac answers, asked for once and kept in $MISE_STATE_DIR/vars.toml.
 # Change one with `mise vars git_email=...`, then run `mise dot apply`.

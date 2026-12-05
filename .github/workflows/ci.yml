@@ -25,8 +25,7 @@ jobs:
       - run: mise run lint
   # Applies the [dotfiles] part of bootstrap.toml into a throwaway HOME, so a
   # bad entry fails here and not on the next Mac. mise only warns about an
-  # entry or group it ignores, so a WARN line fails the job. The clone path
-  # in dotfiles.root is recreated with a link to the checkout.
+  # entry or group it ignores, so a WARN line fails the job.
   dotfiles:
     runs-on: ubuntu-latest
     permissions:
@@ -40,8 +39,6 @@ jobs:
         shell: bash  # -eo pipefail, so a failed apply fails the job
         run: |
           export HOME=$RUNNER_TEMP/home MISE_CONFIG_DIR=$GITHUB_WORKSPACE/home/.config/mise
-          mkdir -p "$HOME/src/tarebyte"
-          ln -s "$GITHUB_WORKSPACE" "$HOME/src/tarebyte/dotfiles"
           mise vars git_email=ci@example.com
           mise vars git_signingkey="ssh-ed25519 AAAA ci"
           mise vars dotfiles_env=work

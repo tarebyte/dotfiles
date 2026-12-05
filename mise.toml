@@ -15,8 +15,8 @@ description = "fish -n on every tracked .fish file"
 run = "git ls-files -z '*.fish' | xargs -0 -r -n1 fish -n"
 
 [tasks."lint:lua"]
-description = "stylua --check on the Neovim config"
-run = "stylua --check home/.config/nvim"
+description = "stylua --check on every tracked .lua file"
+run = "git ls-files -z '*.lua' | xargs -0 -r stylua --check"
 
 [tasks.lint]
 description = "All lint checks"

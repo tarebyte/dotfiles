@@ -2,6 +2,11 @@
 #
 # macOS-only git config, [include]d from the rendered main config. Dev
 # Containers copy only the main config, so these Mac paths never reach them.
+# Signing is turned on here too, so a Dev Container commits unsigned instead of
+# failing to find a signer.
+
+[commit]
+  gpgsign = true
 
 [gpg]
   format = ssh
