@@ -13,7 +13,7 @@ LOCAL_BIN="$HOME/.local/bin"
 mkdir -p "$HOME/.local/state/dotfiles" "$LOCAL_BIN"
 exec > >(tee -i "$HOME/.local/state/dotfiles/bootstrap.log") 2>&1
 # The image's PATH, without the links this script makes.
-IMAGE_PATH=$(printf %s ":$PATH:" | sed "s#:$LOCAL_BIN:#:#g")
+IMAGE_PATH=$(printf %s "$PATH" | tr : '\n' | grep -vxF -e "$LOCAL_BIN" -e '' | paste -sd: -)
 # No shell profile has added ~/.local/bin yet.
 export PATH="$LOCAL_BIN:$PATH"
 
@@ -38,17 +38,23 @@ image_bin() {
 }
 
 # Install only the tools the image lacks, so the image's copies stay in charge.
+# --global skips directory configs such as ~/.tool-versions. A separate
+# assignment, so a failure stops the script.
+listing=$("$MISE" ls --current --global --no-header)
 tools=()
 while read -r tool _; do
   bin=$(image_bin "$tool")
   if (PATH=$IMAGE_PATH command -v "$bin" >/dev/null); then
     echo "  skipping $tool: the image has $bin"
     # Drop a link from an earlier run, so it no longer shadows the image's copy.
-    if [ -L "$LOCAL_BIN/$bin" ]; then rm "$LOCAL_BIN/$bin"; fi
+    # Leave links that do not point into mise's installs.
+    case $(readlink "$LOCAL_BIN/$bin" 2>/dev/null) in
+    */mise/installs/*) rm "$LOCAL_BIN/$bin" ;;
+    esac
     continue
   fi
   tools+=("$tool")
-done < <("$MISE" ls --current --no-header)
+done <<<"$listing"
 
 # With no tool names, mise would install and list every tool, so guard.
 if [ ${#tools[@]} -gt 0 ]; then

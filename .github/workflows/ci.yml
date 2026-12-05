@@ -54,6 +54,7 @@ jobs:
         with:
           install: false
       - name: mise dot apply
+        shell: bash  # -eo pipefail, so a failed apply fails the job
         run: |
           export HOME=$RUNNER_TEMP/home MISE_CONFIG_DIR=$GITHUB_WORKSPACE/home/.config/mise
           mkdir -p "$HOME/src/tarebyte"
@@ -93,6 +94,7 @@ jobs:
           [ -e "$HOME/.local/state/gh-csd/setup-ready" ]
           [ -e "$HOME/.local/state/gh-csd/setup-complete" ]
           # Plugin and parser failures only warn, so fail the job on them here.
-          ! grep '⚠' "$RUNNER_TEMP/install.log"
+          # set -e ignores `! cmd`, so exit explicitly.
+          if grep '⚠' "$RUNNER_TEMP/install.log"; then exit 1; fi
           # The image's ripgrep was kept, so no rg link shadows it.
           [ ! -e "$HOME/.local/bin/rg" ]

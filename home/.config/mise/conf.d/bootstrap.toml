@@ -77,7 +77,8 @@ post-defaults = "killall Dock SystemUIServer || true"
 [bootstrap.hooks.post-tools]
 run = [
   "TMUX_PLUGIN_MANAGER_PATH=~/.tmux/plugins/ ~/.tmux/plugins/tpm/bin/install_plugins",
-  "nvim --headless '+Lazy! install' +qa",
+  # Through mise, so Neovim finds mise tools such as tree-sitter on a first run.
+  "~/.local/bin/mise exec -- nvim --headless '+Lazy! install' +qa",
 ]
 
 # Claude Code skills. `mise bootstrap` runs the bootstrap task last; run
