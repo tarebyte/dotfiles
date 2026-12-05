@@ -12,7 +12,6 @@
 	co  = checkout
 	cor = "!git for-each-ref --sort=-committerdate --format='%(refname:short) (%(committerdate:relative))' refs/heads | fzf --reverse --nth=1 --preview 'git log --patch --color {1}...{1}~5' | awk '{print $1}' | xargs git checkout"
 	cp  = cherry-pick
-	cs  = commit -S
 	st  = status -sb
 	up  = !sh -c 'git pull --rebase --prune && git log --pretty=format:\"%Cred%ae %Creset- %C(yellow)%s %Creset(%ar)\" HEAD@{1}..'
 
@@ -45,13 +44,6 @@
 
 [diff]
 	colorMoved = default
-
-[difftool]
-	prompt = false
-
-[filter "media"]
-	clean = git-media-clean %f
-	smudge = git-media-smudge %f
 
 [filter "lfs"]
 	clean = git-lfs clean -- %f

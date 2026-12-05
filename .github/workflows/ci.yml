@@ -79,5 +79,5 @@ jobs:
           # Plugin and parser failures only warn, so fail the job on them here.
           # set -e ignores `! cmd`, so exit explicitly.
           if grep '⚠' "$RUNNER_TEMP/install.log"; then exit 1; fi
-          # The image's ripgrep was kept, so no rg link shadows it.
-          [ ! -e "$HOME/.local/bin/rg" ]
+          # shellrc puts the installed tools last, so the image's ripgrep wins.
+          [ "$(DOTFILES=$PWD bash -c '. codespaces/shellrc; command -v rg')" = /usr/bin/rg ]

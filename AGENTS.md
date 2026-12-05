@@ -14,7 +14,7 @@ Run `mise run test` after editing a script, and `mise run lint` after editing fi
 | Command | Purpose |
 |---------|---------|
 | `script/setup` | First run. In a Codespace it runs `setup-codespace`, then `install-codespace-tools`. On macOS it installs Homebrew and mise if missing, then runs `mise bootstrap --prompt-vars` with `MISE_CONFIG_DIR` pointed at the repo, because `~/.config/mise` is not linked yet. |
-| `mise bootstrap` | Apply everything. Safe to re-run, and also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer. |
+| `mise bootstrap` | Apply everything. Safe to re-run, and also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer. It installs missing Homebrew packages without upgrading any; the `brewup` abbreviation upgrades them. |
 | `mise dot apply` | Apply only the dotfiles: links, the git config, `allowed_signers`, and the shared Claude Code settings. Run it after adding a file to `home/` or editing a template. |
 | `mise bootstrap status`, `mise dot status` | Show what differs from the config. |
 | `brew bundle --global` | Install packages after editing `home/.Brewfile`. `brew bundle cleanup --global` previews removals; `--force` removes them. |
@@ -65,8 +65,8 @@ In Codespaces, `script/setup-codespace` writes a git config with only the templa
 
 - `script/setup` touches `~/.local/state/gh-csd/setup-ready` after `setup-codespace` and `setup-complete` after `install-codespace-tools`. The `gh csd` extension watches both.
 - `script/setup-codespace` adds one line to `~/.bashrc` and `~/.zshrc` that sources `codespaces/shellrc`. Keep `shellrc` valid in both bash and zsh. Per-Codespace overrides go in `~/.shellrc.local`.
-- `script/install-codespace-tools` installs mise to `~/.local/share/dotfiles/mise`, off `PATH`, so project scripts cannot run it. It installs `codespaces/mise.toml` and links every executable in each tool's bin directory into `~/.local/bin`. Keep language runtimes out, so rbenv, the image's runtimes, and project `.tool-versions` files stay in charge.
-- The script skips any tool whose binary the image already has, so the image's version wins. `image_bin` maps a tool to its binary; it defaults to the last part of the tool name, so add a case only when the binary differs. A missing case prints a `⚠` line, which fails CI.
+- `script/install-codespace-tools` installs mise to `~/.local/share/dotfiles/mise`, off `PATH`, so project scripts cannot run it. It installs `codespaces/mise.toml` and links every executable in each tool's bin directory into `~/.local/share/dotfiles/bin`. Keep language runtimes out, so rbenv, the image's runtimes, and project `.tool-versions` files stay in charge.
+- `shellrc` appends that directory to the end of `PATH`, so a tool the image already has wins. The script installs every tool anyway; the duplicates cost a few seconds.
 - Plugin failures print a `⚠` line and do not fail the script, because plugins also install on first launch. CI fails on them.
 - The supported floor is Ubuntu 24.04, because tree-sitter's prebuilt CLI needs its glibc (2.39).
 - Codespaces get no fish, Starship, Homebrew, or Claude Code files, and no language servers, so `lsp.lua` attaches fewer servers there.
@@ -83,7 +83,7 @@ Shell features usually need both `config.fish` and `codespaces/shellrc`. Per-hos
 Notes:
 
 - shellcheck and stylua come from the repo's `mise.toml`, so CI and every Mac run the same version.
-- stylua is pinned in both the repo's `mise.toml` (for CI) and `home/.config/mise/config.toml` (for Neovim). Bump both together. A new stylua major version may reformat files; commit the reflow in the same change.
+- stylua is pinned in both the repo's `mise.toml` (for CI) and `home/.config/mise/config.toml` (for Neovim). Bump both together; `script/test` fails when they differ. A new stylua major version may reformat files; commit the reflow in the same change.
 - To add a validator, add a `lint:*` task that finds files with `git ls-files`. `lint` depends on `lint:*`, so `mise run lint` and CI pick it up.
 - CI checks only the dotfiles part of `bootstrap.toml`. Run `mise bootstrap --dry-run` on a Mac after editing the rest.
 
@@ -122,7 +122,7 @@ These choices are intentional:
 
 ## tmux
 
-Prefix `Ctrl-f`, base index 1, vi copy mode, TPM plugins. Catppuccin follows the terminal's appearance through the `client-dark-theme` and `client-light-theme` hooks. On macOS, `[bootstrap.repos]` clones TPM and a `post-tools` hook installs missing tmux and Neovim plugins. Codespaces clone TPM from `[bootstrap.repos]` in `codespaces/mise.toml`; bump its `ref` with the macOS one. Updates stay manual: `prefix + U` and `:Lazy sync`.
+Prefix `Ctrl-f`, base index 1, vi copy mode, TPM plugins. Catppuccin follows the terminal's appearance through the `client-dark-theme` and `client-light-theme` hooks. On macOS, `[bootstrap.repos]` clones TPM and a `post-tools` hook installs missing tmux and Neovim plugins. Codespaces clone TPM from `[bootstrap.repos]` in `codespaces/mise.toml`; bump its `ref` with the macOS one; `script/test` fails when they differ. Updates stay manual: `prefix + U` and `:Lazy sync`.
 
 ## macOS settings
 

@@ -48,10 +48,6 @@ test -f "$HOME/.config/fish/local_env.fish"; and source $HOME/.config/fish/local
 # Additional Paths #
 ####################
 
-if test -d $HOME/.bin
-    fish_add_path -aP $HOME/.bin
-end
-
 if test -d $HOME/.docker/bin
     fish_add_path -aP $HOME/.docker/bin
 end
@@ -64,7 +60,7 @@ end
 # Other adjustments #
 #####################
 
-set -U fish_greeting
+set -g fish_greeting
 
 ###########################
 # Aliases & Abbreviations #

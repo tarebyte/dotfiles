@@ -1,6 +1,6 @@
 # CLI tools for Codespaces. script/install-codespace-tools installs them and
-# links each binary into ~/.local/bin. It skips a tool the image already has;
-# image_bin in that script names the binary it looks for.
+# links each binary into ~/.local/share/dotfiles/bin, which shellrc puts last on
+# PATH, so a tool the image already has wins.
 # mise is never activated, so it leaves rbenv, the image's runtimes, and
 # project .tool-versions files alone. Keep language runtimes out of this file.
 #
@@ -8,7 +8,7 @@
 # needs a newer glibc.
 [tools]
 "aqua:neovim/neovim" = "latest"
-"aqua:tmux/tmux-builds" = "latest"
+tmux = "latest"
 tree-sitter = "latest"
 ripgrep = "latest"
 "github:sharkdp/bat" = { version = "latest", libc = "musl" }

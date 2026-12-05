@@ -1,5 +1,6 @@
 # Homebrew packages for every Mac. A pre-user hook in mise's bootstrap.toml
-# runs `brew bundle`, which installs and upgrades them. Preview
+# runs `brew bundle --no-upgrade`, which installs the missing ones; the `brewup`
+# abbreviation installs and upgrades them. Preview
 # removals with `brew bundle cleanup --global`; add `--force` to remove.
 
 # This Mac's environment ("personal" or "work"), from ~/.config/dotfiles/env,

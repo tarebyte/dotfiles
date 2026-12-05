@@ -109,12 +109,32 @@ test_codespace_shellrc_loads() {
 	ran=1
 	# shellcheck disable=SC2016  # expanded by the child shell
 	out=$(HOME="$sandbox" DOTFILES="$REPO_ROOT" "$sh" -c \
-	    '. "$DOTFILES/codespaces/shellrc" && alias gp && case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) exit 1 ;; esac') \
+	    '. "$DOTFILES/codespaces/shellrc" && alias gp && case ":$PATH:" in *":$HOME/.local/share/dotfiles/bin:") ;; *) exit 1 ;; esac') \
 	    || { echo "shellrc failed in $sh"; exit 1; }
 	[[ $out == *SKIP_ALL_PREPUSH_CHECKS* ]] \
 	    || { echo "gp alias missing in $sh: $out"; exit 1; }
     done
     [ "$ran" = 1 ] || { echo "neither bash nor zsh is installed"; exit 1; }
+}
+
+# ------- pins -------
+
+# Print the line matching PATTERN in each FILE, without the file name, and
+# fail unless the files agree and the pattern matched.
+same_line() {
+    local pattern=$1
+    shift
+    local lines
+    lines=$(grep -h -- "$pattern" "$@" | sort -u)
+    [ -n "$lines" ] && [ "$(printf '%s\n' "$lines" | wc -l)" -eq 1 ] \
+	|| { printf '%s differs across %s:\n%s\n' "$pattern" "$*" "$lines"; exit 1; }
+}
+
+test_pins_in_step() {
+    set -e
+    same_line 'tmux-plugins/tpm.git' \
+	home/.config/mise/conf.d/bootstrap.toml codespaces/mise.toml
+    same_line '^stylua = ' mise.toml home/.config/mise/config.toml
 }
 
 # ------- runner -------
@@ -123,6 +143,9 @@ echo "=== setup-codespace ==="
 run_test "links configs and writes git config" test_codespace_links_and_git_config
 run_test "rc files source shellrc once"      test_codespace_rc_files_idempotent
 run_test "shellrc loads in bash and zsh"     test_codespace_shellrc_loads
+
+echo "=== pins ==="
+run_test "TPM ref and stylua version match"  test_pins_in_step
 
 echo
 printf "${GREEN}passed: %d${NC}  ${RED}failed: %d${NC}\n" "$passed" "$failed"

@@ -1,84 +1,45 @@
 #!/bin/bash
 #
-# Install the CLI tools in codespaces/mise.toml that the image lacks, link each
-# binary into ~/.local/bin, then install Neovim and tmux plugins. mise is never
+# Install the CLI tools in codespaces/mise.toml, link each binary into
+# ~/.local/share/dotfiles/bin, then install Neovim and tmux plugins. shellrc puts
+# that directory last on PATH, so a tool the image already has wins. mise is never
 # activated, so rbenv and project .tool-versions files are untouched. Invoked by
 # `script/setup` in Codespaces. Safe to re-run; it also updates the tools.
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-LOCAL_BIN="$HOME/.local/bin"
-
-mkdir -p "$HOME/.local/state/dotfiles" "$LOCAL_BIN"
-exec > >(tee -i "$HOME/.local/state/dotfiles/bootstrap.log") 2>&1
-# The image's PATH, without the links this script makes.
-IMAGE_PATH=$(printf %s "$PATH" | tr : '\n' | grep -vxF -e "$LOCAL_BIN" -e '' | paste -sd: -)
-# No shell profile has added ~/.local/bin yet.
-export PATH="$LOCAL_BIN:$PATH"
-
 # Off PATH, so a project script that runs `mise install` cannot change the
 # image's runtimes.
 MISE="$HOME/.local/share/dotfiles/mise"
+BIN="$HOME/.local/share/dotfiles/bin"
+
+mkdir -p "$HOME/.local/state/dotfiles" "$BIN"
+exec > >(tee -i "$HOME/.local/state/dotfiles/bootstrap.log") 2>&1
+export PATH="$PATH:$BIN"
+
 [ -x "$MISE" ] || curl -fsSL https://mise.run | MISE_INSTALL_PATH="$MISE" sh
 
 echo "==> Installing tools with mise..."
-# Read only codespaces/mise.toml, from $HOME so no project config applies.
-export MISE_GLOBAL_CONFIG_FILE="$REPO_ROOT/codespaces/mise.toml" MISE_YES=1
-cd "$HOME"
-
-# image_bin TOOL: the binary that tells whether the image already has TOOL.
-image_bin() {
-  case $1 in
-  ripgrep) echo rg ;;
-  aqua:neovim/neovim) echo nvim ;;
-  aqua:tmux/tmux-builds) echo tmux ;;
-  *) echo "${1##*/}" ;;
-  esac
-}
-
-# Install only the tools the image lacks, so the image's copies stay in charge.
-# --global skips directory configs such as ~/.tool-versions. A separate
-# assignment, so a failure stops the script.
-listing=$("$MISE" ls --current --global --no-header)
-tools=()
-while read -r tool _; do
-  bin=$(image_bin "$tool")
-  if (PATH=$IMAGE_PATH command -v "$bin" >/dev/null); then
-    echo "  skipping $tool: the image has $bin"
-    # Drop a link from an earlier run, so it no longer shadows the image's copy.
-    # Leave links that do not point into mise's installs.
-    case $(readlink "$LOCAL_BIN/$bin" 2>/dev/null) in
-    */mise/installs/*) rm "$LOCAL_BIN/$bin" ;;
-    esac
-    continue
-  fi
-  tools+=("$tool")
-done <<<"$listing"
-
-# With no tool names, mise would install and list every tool, so guard.
-if [ ${#tools[@]} -gt 0 ]; then
-  "$MISE" install "${tools[@]}"
-  # Link every executable in each tool's bin directory. Some directories also
-  # hold docs and licenses, so skip files that are not executable. -H follows
-  # a bin path that is itself a link, such as installs/tree-sitter/latest.
-  "$MISE" bin-paths "${tools[@]}" | while read -r dir; do
-    find -H "$dir" -maxdepth 1 \( -type f -o -type l \) -perm -u+x -exec ln -sf {} "$LOCAL_BIN/" \;
-  done
-  # A tool whose binary differs from its name needs an image_bin case. Without
-  # one, the skip checks the wrong name and this copy shadows the image's.
-  for tool in "${tools[@]}"; do
-    [ -e "$LOCAL_BIN/$(image_bin "$tool")" ] || echo "  ⚠ image_bin has no case for $tool"
-  done
-fi
+# Read only codespaces/mise.toml: the overrides make mise ignore mise.toml and
+# .tool-versions files in this directory and its parents.
+export MISE_GLOBAL_CONFIG_FILE="$REPO_ROOT/codespaces/mise.toml" MISE_YES=1 \
+  MISE_OVERRIDE_CONFIG_FILENAMES=none MISE_OVERRIDE_TOOL_VERSIONS_FILENAMES=none
+"$MISE" install
+# Link every executable in each tool's bin directory. Some directories also hold
+# docs and licenses, so skip files that are not executable. -H follows a bin
+# path that is itself a link, such as installs/tree-sitter/latest.
+"$MISE" bin-paths | while read -r dir; do
+  find -H "$dir" -maxdepth 1 \( -type f -o -type l \) -perm -u+x -exec ln -sf {} "$BIN/" \;
+done
 nvim --version >/dev/null
 
 echo "==> Syncing Neovim plugins and tree-sitter parsers..."
 # Plugins and parsers also install on first launch, so failures only warn.
-# Loading nvim-treesitter makes LazyVim start an async install of the missing
-# ensure_installed parsers. Wait for that install in the same session; a
-# second install of the same parsers would collide with it.
-ts_wait="+lua local ok, missing = pcall(function() local ts = require('nvim-treesitter'); local want = LazyVim.opts('nvim-treesitter').ensure_installed; local function missing() local have = {}; for _, l in ipairs(ts.get_installed()) do have[l] = true end; return vim.tbl_filter(function(l) return not have[l] end, want) end; vim.wait(300000, function() return #missing() == 0 end, 500); return missing() end); if not ok or #missing > 0 then io.stderr:write('missing parsers: ' .. vim.inspect(missing) .. '\n'); vim.cmd('cquit 1') end"
+# Loading LazyVim starts an async install of the missing parsers. Install them
+# again and block: nvim-treesitter skips installed parsers and waits for ones
+# already installing. Exit 1 on a failure or after 5 minutes.
+ts_wait="+lua local ok, done = require('nvim-treesitter').install(LazyVim.opts('nvim-treesitter').ensure_installed):pwait(300000); if not (ok and done) then vim.cmd.cquit() end"
 timeout 600 nvim --headless "+Lazy! sync" "$ts_wait" +qa </dev/null ||
   echo "  ⚠ Neovim plugin or parser install reported errors"
 

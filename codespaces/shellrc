@@ -17,14 +17,15 @@ export RUBY_DEBUG=1
 export FZF_DEFAULT_OPTS_FILE="$DOTFILES/home/.config/fzf/config"
 export FZF_DEFAULT_COMMAND="rg --files --hidden --follow --no-messages --glob '!.git/*'"
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-export FZF_TMUX=1
 
 # -------------------------
 # Path
 # -------------------------
+# Last, so a tool the image already has wins over the copy that
+# script/install-codespace-tools installed.
 case ":$PATH:" in
-  *":$HOME/.local/bin:"*) ;;
-  *) export PATH="$HOME/.local/bin:$PATH" ;;
+  *":$HOME/.local/share/dotfiles/bin:"*) ;;
+  *) export PATH="$PATH:$HOME/.local/share/dotfiles/bin" ;;
 esac
 
 # -------------------------

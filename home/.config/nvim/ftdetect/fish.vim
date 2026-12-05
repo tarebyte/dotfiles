@@ -1,14 +1,4 @@
-" https://github.com/dag/vim-fish/blob/50b95cbbcd09c046121367d49039710e9dc9c15f/ftdetect/fish.vim
-" Move cursor to first empty line when using funced.
-autocmd BufRead fish_funced_*_*.fish call search('^$')
-
-" Fish histories are YAML documents.
-autocmd BufRead,BufNewFile ~/.config/fish/fish_{read_,}history setfiletype yaml
-
-" Universal variable storages should not be hand edited.
-autocmd BufRead,BufNewFile ~/.config/fish/fishd.* setlocal readonly
-
-" Mimic `funced` when manually creating functions.
+" Mimic `funced` when creating a function file by hand.
 autocmd BufNewFile ~/.config/fish/functions/*.fish
             \ call append(0, ['function '.expand('%:t:r'),
                              \'',

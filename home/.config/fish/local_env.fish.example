@@ -4,7 +4,7 @@
 #
 # config.fish sources ~/.config/fish/local_env.fish when it exists, after the
 # shared ENV block and before the extra PATH entries. So values set here
-# override the tracked defaults, and PATH additions land ahead of ~/.bin and
+# override the tracked defaults, and PATH additions land ahead of
 # ~/.local/bin.
 #
 # The copy is per-machine and gitignored. Keep real secrets here or in a
