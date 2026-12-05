@@ -65,7 +65,7 @@ jobs:
       - name: Install base dependencies
         run: |
           apt-get update
-          # ripgrep stands in for a tool the image already has.
+          # ripgrep stands in for an older copy of a tool the image already has.
           apt-get install -y build-essential curl git perl ripgrep
       - uses: actions/checkout@v6
       - name: Run the Codespaces setup
@@ -78,5 +78,5 @@ jobs:
           # Plugin and parser failures only warn, so fail the job on them here.
           # set -e ignores `! cmd`, so exit explicitly.
           if grep '⚠' "$RUNNER_TEMP/install.log"; then exit 1; fi
-          # shellrc puts the installed tools last, so the image's ripgrep wins.
-          [ "$(DOTFILES=$PWD bash -c '. codespaces/shellrc; command -v rg')" = /usr/bin/rg ]
+          # shellrc puts the installed tools first, so they win over the image's ripgrep.
+          [ "$(DOTFILES=$PWD bash -c '. codespaces/shellrc; command -v rg')" = "$HOME/.local/share/dotfiles/bin/rg" ]
