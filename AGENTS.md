@@ -13,7 +13,7 @@ Run `mise run test` after editing a script, and `mise run lint` after editing fi
 
 | Command | Purpose |
 |---------|---------|
-| `script/setup` | First run. In a Codespace it runs `setup-codespace`, then `install-codespace-tools`. On macOS it installs Homebrew and mise if missing, asks for the config environment, then runs `mise bootstrap -E <env> --prompt-vars` with `MISE_CONFIG_DIR` pointed at the repo, because `~/.config/mise` is not linked yet. A second run saves the environment with `--save-env`, which writes to `MISE_CONFIG_DIR`. |
+| `script/setup` | First run. In a Codespace it runs `setup-codespace`, then `install-codespace-tools`. On macOS it installs Homebrew and mise if missing, runs `brew update` because `homebrew_metadata` needs Homebrew 6.0.22 or newer, asks for the config environment, then runs `mise bootstrap -E <env> --prompt-vars` with `MISE_CONFIG_DIR` pointed at the repo, because `~/.config/mise` is not linked yet. A second run saves the environment with `--save-env`, which writes to `MISE_CONFIG_DIR`. |
 | `mise bootstrap` | Apply everything. Safe to re-run, and also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer. It installs missing packages without upgrading any; the `brewup` abbreviation (`brew upgrade`) upgrades them. |
 | `mise dot apply` | Apply only the dotfiles: links, the git config, `allowed_signers`, and the shared Claude Code settings. Run it after adding a file to `home/` or editing a template. |
 | `mise bootstrap status`, `mise dot status` | Show what differs from the config. |

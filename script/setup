@@ -36,6 +36,9 @@ if [ ! -x /opt/homebrew/bin/brew ]; then
 	/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
 eval "$(/opt/homebrew/bin/brew shellenv)"
+# homebrew_metadata hands mise's casks to `brew upgrade` only with Homebrew
+# 6.0.22 or newer, so bring an existing install up to date.
+brew update
 
 MISE="$HOME/.local/bin/mise"
 [ -x "$MISE" ] || curl -fsSL https://mise.run | MISE_INSTALL_PATH="$MISE" sh
