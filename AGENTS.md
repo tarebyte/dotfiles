@@ -13,12 +13,12 @@ Run `mise run test` after editing a script, and `mise run lint` after editing fi
 
 | Command | Purpose |
 |---------|---------|
-| `script/setup` | First run. In a Codespace it runs `setup-codespace`, then `install-codespace-tools`. On macOS it installs Homebrew and mise if missing, then runs `mise bootstrap --prompt-vars` with `MISE_CONFIG_DIR` pointed at the repo, because `~/.config/mise` is not linked yet. |
-| `mise bootstrap` | Apply everything. Safe to re-run, and also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer. It installs missing Homebrew packages without upgrading any; the `brewup` abbreviation upgrades them. |
+| `script/setup` | First run. In a Codespace it runs `setup-codespace`, then `install-codespace-tools`. On macOS it installs Homebrew and mise if missing, asks for the config environment, then runs `mise bootstrap -E <env> --prompt-vars` with `MISE_CONFIG_DIR` pointed at the repo, because `~/.config/mise` is not linked yet. A second run saves the environment with `--save-env`, which writes to `MISE_CONFIG_DIR`. |
+| `mise bootstrap` | Apply everything. Safe to re-run, and also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer. It installs missing packages without upgrading any; the `brewup` abbreviation (`brew upgrade`) upgrades them. |
 | `mise dot apply` | Apply only the dotfiles: links, the git config, `allowed_signers`, and the shared Claude Code settings. Run it after adding a file to `home/` or editing a template. |
 | `mise bootstrap status`, `mise dot status` | Show what differs from the config. |
-| `brew bundle --global` | Install packages after editing `home/.Brewfile`. `brew bundle cleanup --global` previews removals; `--force` removes them. |
-| `mise vars prompt` | Ask for the per-Mac vars (`dotfiles_env`, `git_name`, `git_email`, `git_signingkey`, `github_user`) that have no saved answer. |
+| `mise bootstrap packages apply` | Install packages after editing `[bootstrap.packages]`. `mise bootstrap packages prune --manager brew --dry-run` previews removals. |
+| `mise vars prompt` | Ask for the per-Mac vars (`git_name`, `git_email`, `git_signingkey`, `github_user`) that have no saved answer. |
 
 Don't test bootstrap in a sandbox with its own `MISE_DATA_DIR` while the real `~/.local/share/mise/shims` is on PATH. A `--dry-run` there installed Go, and the `go:` tools looped through the real shim until the Mac ran out of processes. Use `mise dot apply` in a sandbox, or `mise bootstrap --dry-run` against the real config.
 
@@ -89,9 +89,11 @@ Notes:
 
 ## Tools: mise or Homebrew
 
-mise owns language runtimes, every tool Neovim invokes, and tools Homebrew does not have (`npm:cf`). Declare those in `home/.config/mise/config.toml`; Mason is disabled, so a server missing from mise never attaches. Everything else goes in the Brewfile, because Homebrew can't see packages that mise installs.
+mise owns language runtimes, every tool Neovim invokes, and tools Homebrew does not have (`npm:cf`). Declare those in `home/.config/mise/config.toml`; Mason is disabled, so a server missing from mise never attaches. Everything else goes in `[bootstrap.packages]` in `bootstrap.toml` as `brew:` or `brew-cask:` entries, because Homebrew can't see tools that mise installs.
 
-- **Per-Mac packages** sit in an `if dotfiles_env == "personal"` block in the Brewfile. Each Mac names its environment in the `dotfiles_env` mise var, which `mise dot apply` renders into `~/.config/dotfiles/env`. A Mac set to `work` skips those packages, and `brew bundle cleanup --force` there would uninstall them.
+- **Packages:** mise installs missing formulae and casks without running `brew`. `homebrew_metadata = true` makes it write Homebrew's records, so `brew list`, `brew upgrade`, and `brew uninstall` see them, and Homebrew owns upgrades. Removing an entry uninstalls nothing; `prune` also removes formulae installed by hand, so always pass `--dry-run` first.
+
+- **Per-Mac packages** take `env = "personal"`. Each Mac saves its mise config environment with `mise bootstrap -E <env> --save-env`, in `~/.config/mise/miserc.local.toml`, and `mise dot apply` renders it into `~/.config/dotfiles/env` for the skills task. A Mac set to `work` skips those packages.
 - **`ruby-lsp`** comes from a `postinstall` hook on `ruby`, because the `gem` backend's isolated `GEM_HOME` can't see `ruby-lsp-rails`. Reinstalling ruby with `--force` discards hand-installed gems.
 - **PATH order:** `config.fish` activates `~/.local/bin/mise` after the Homebrew block, so in fish a mise tool wins. In GUI apps and other shells the Homebrew copy wins. Debug with `mise which <tool>` and `type -a <tool>`. mise's `rust` puts `~/.cargo/bin` first, so a `cargo install`ed binary can shadow a mise pin.
 

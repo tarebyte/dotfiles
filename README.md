@@ -16,7 +16,7 @@ My macOS and GitHub Codespaces dotfiles. On macOS they are managed with [mise](h
 - Neovim with LazyVim
 - Git configuration and aliases
 - Language runtimes and editor tools from mise
-- Apps and command-line tools from a Homebrew Brewfile
+- Apps and command-line tools from Homebrew, installed by mise
 - macOS preferences: Caps Lock as Control, a bottom-right hot corner that
   locks the screen, and screenshots saved to `~/Pictures/Screenshots`
 - Bash and Zsh configuration for [GitHub Codespaces](https://docs.github.com/en/codespaces/customizing-your-codespace/personalizing-codespaces-for-your-account#dotfiles)
@@ -30,7 +30,7 @@ My macOS and GitHub Codespaces dotfiles. On macOS they are managed with [mise](h
 
 ### macOS
 
-This setup is personal. It makes fish the login shell, changes macOS preferences, and installs every app in the Brewfile. If you are not me, fork the repository and read `home/.Brewfile` and `home/.config/mise/conf.d/bootstrap.toml` first.
+This setup is personal. It makes fish the login shell, changes macOS preferences, and installs every app in `[bootstrap.packages]`. If you are not me, fork the repository and read `home/.config/mise/conf.d/bootstrap.toml` first.
 
 ```sh
 git clone https://github.com/tarebyte/dotfiles ~/src/tarebyte/dotfiles && cd ~/src/tarebyte/dotfiles && ./script/setup
@@ -38,7 +38,7 @@ git clone https://github.com/tarebyte/dotfiles ~/src/tarebyte/dotfiles && cd ~/s
 
 The first run installs Homebrew and mise, then asks for this Mac's environment, the name, email, and SSH signing public key that Git uses, and your GitHub username.
 
-- The environment, `personal` or `work`, selects the per-Mac Brewfile packages and Claude Code skills. Change it with `mise vars dotfiles_env=work`, then run `mise dot apply`.
+- The environment, `personal` or `work`, selects the per-Mac packages and Claude Code skills. Change it with `mise bootstrap -E work --save-env`.
 - You can clone the repository anywhere. To move it later, run `./script/setup` again from the new path.
 
 ### Codespaces
@@ -52,9 +52,9 @@ Select this repository as your [dotfiles repository](https://docs.github.com/en/
 | `mise bootstrap` | Install or repair everything: packages, dotfiles, macOS preferences, and tools. |
 | `mise dot apply` | Apply only the dotfiles and generated files: the Git config, `allowed_signers`, and the shared Claude Code settings. |
 | `mise bootstrap status` | Show what differs from the config. |
-| `brew bundle --global` | Install the packages in the Brewfile. |
-| `brew bundle cleanup --global` | List installed packages that the Brewfile does not declare. |
-| `brewup` | Abbreviation for `brew bundle --global`, which installs and upgrades the Brewfile's packages. |
+| `mise bootstrap packages apply` | Install the missing packages. |
+| `mise bootstrap packages prune --manager brew --dry-run` | List installed Homebrew packages that the config does not declare. |
+| `brewup` | Abbreviation for `brew upgrade`, which upgrades every Homebrew package. |
 | `mise run test` | Run shell checks and functional tests. |
 | `mise run lint` | Check fish syntax and Lua formatting. |
 
@@ -67,7 +67,7 @@ Run `mise trust` in the repository once on each Mac before you use `mise run`.
 | Git config | `home/.config/git/config` | `mise dot apply` |
 | Git name, email, signing key, or GitHub user | `mise vars git_name=...`, `mise vars git_email=...`, `mise vars git_signingkey=...`, or `mise vars github_user=...` | `mise dot apply` |
 | A dotfile | the file under `home/`; `git add` a new one, because mise links only tracked files | `mise dot apply` |
-| Homebrew packages | `home/.Brewfile`; per-Mac packages go in an environment block such as `personal` | `brew bundle --global` |
+| Homebrew packages | `[bootstrap.packages]` in `home/.config/mise/conf.d/bootstrap.toml`; per-Mac packages take `env = "personal"` | `mise bootstrap packages apply` |
 | Machine setup: links, preferences, and hooks | `home/.config/mise/conf.d/bootstrap.toml` | `mise bootstrap` |
 | Codespaces tools | `codespaces/mise.toml` | `script/install-codespace-tools` |
 | Codespaces links | `script/setup-codespace` | `script/setup-codespace` |
