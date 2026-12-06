@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r .tool_input.file_path); case $f in *.fish) fish -n \"$f\";; *.lua) stylua \"$f\";; */script/*|*/mise/tasks/*) shellcheck -x \"$f\";; esac >&2 || exit 2"
+          }
+        ]
+      }
+    ]
+  }
+}
