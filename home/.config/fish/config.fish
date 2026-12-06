@@ -72,7 +72,7 @@ abbr -ag lg lazygit
 abbr -ag ":e" $EDITOR
 abbr -ag "+x" "chmod u+x"
 abbr -ag j z
-abbr -ag brewup brew bundle --global
+abbr -ag brewup brew upgrade
 
 alias ls "ls -GpF"
 alias vi $EDITOR

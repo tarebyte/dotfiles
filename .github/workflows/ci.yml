@@ -38,17 +38,15 @@ jobs:
       - name: mise dot apply
         shell: bash  # -eo pipefail, so a failed apply fails the job
         run: |
-          export HOME=$RUNNER_TEMP/home MISE_CONFIG_DIR=$GITHUB_WORKSPACE/home/.config/mise
+          export HOME=$RUNNER_TEMP/home MISE_CONFIG_DIR=$GITHUB_WORKSPACE/home/.config/mise MISE_ENV=work
           mise vars git_name=CI
           mise vars git_email=ci@example.com
           mise vars git_signingkey="ssh-ed25519 AAAA ci"
           mise vars github_user=ci
-          mise vars dotfiles_env=work
           mise dot apply --yes 2>&1 | tee "$RUNNER_TEMP/apply.log"
           if grep WARN "$RUNNER_TEMP/apply.log"; then exit 1; fi
           grep -q ci@example.com "$HOME/.config/git/config"
           [ "$(cat "$HOME/.config/dotfiles/env")" = work ]
-          ruby -c "$HOME/.Brewfile"
   codespace-tools:
     runs-on: ubuntu-latest
     permissions:

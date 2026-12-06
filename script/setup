@@ -36,10 +36,25 @@ if [ ! -x /opt/homebrew/bin/brew ]; then
 	/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
 eval "$(/opt/homebrew/bin/brew shellenv)"
+# homebrew_metadata hands mise's casks to `brew upgrade` only with Homebrew
+# 6.0.22 or newer, so bring an existing install up to date.
+brew update
 
 MISE="$HOME/.local/bin/mise"
 [ -x "$MISE" ] || curl -fsSL https://mise.run | MISE_INSTALL_PATH="$MISE" sh
 
+# This Mac's config environment. [bootstrap.packages] entries with
+# env = "personal" and the skills task follow it.
+env="${MISE_ENV:-}"
+if [ -z "$env" ]; then
+	printf "This Mac's environment (personal or work): "
+	read -r env
+fi
+
 # Read the config from the repo for this run; [dotfiles] then links it into
 # ~/.config/mise, where every later `mise bootstrap` finds it.
-MISE_CONFIG_DIR="$REPO/home/.config/mise" "$MISE" bootstrap --prompt-vars
+MISE_CONFIG_DIR="$REPO/home/.config/mise" "$MISE" bootstrap -E "$env" --prompt-vars
+
+# --save-env writes to the config directory, so save it now that
+# ~/.config/mise exists. final-hook is a part with nothing to apply.
+"$MISE" bootstrap -E "$env" --save-env --only final-hook --yes

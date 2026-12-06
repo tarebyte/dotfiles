@@ -9,10 +9,6 @@ root = "{{ config_source | canonicalize | dirname | dirname | dirname | dirname 
 
 # Per-Mac answers, asked for once and kept in $MISE_STATE_DIR/vars.toml.
 # Change one with `mise vars git_email=...`, then run `mise dot apply`.
-[vars.dotfiles_env]
-prompt = "This Mac's environment (personal or work)"
-required = "Run `mise vars prompt` to set dotfiles_env"
-
 [vars.git_name]
 prompt = "Git name (Your Name)"
 required = "Run `mise vars prompt` to set git_name"
@@ -41,7 +37,7 @@ manifest = "git"
 # copy it verbatim and skip [include].
 "~/.config/git/config" = { mode = "template" }
 "~/.config/local/git/allowed_signers" = { mode = "template" }
-# This Mac's dotfiles_env, read by the Brewfile and the skills task.
+# This Mac's config environment (personal or work), read by the skills task.
 "~/.config/dotfiles/env" = { mode = "template" }
 # Claude Code rewrites this file, so mise owns only the keys in the template
 # (deep-merged; arrays are replaced) and leaves the rest to each Mac. Hooks
@@ -49,6 +45,56 @@ manifest = "git"
 # undoes Xirp's wrapper. Removing a key from home/.claude/settings.json does
 # not remove it from the file.
 "~/.claude/settings.json/shared" = { merge = true }
+
+# mise installs what is missing, without running brew, and writes Homebrew's
+# records, so `brew list`, `brew upgrade` (the `brewup` abbreviation), and
+# `brew uninstall` see every formula and cask. Removing an entry uninstalls
+# nothing: preview with `mise bootstrap packages prune --manager brew --dry-run`.
+[bootstrap.brew]
+homebrew_metadata = true
+
+# env = "personal" installs only on a Mac whose saved config environment is
+# personal: `mise bootstrap -E personal --save-env`.
+[bootstrap.packages]
+"brew:bat" = "latest"
+"brew:diff-so-fancy" = "latest"
+"brew:fd" = "latest"
+"brew:fish" = "latest"
+"brew:fswatch" = "latest"
+"brew:fzf" = "latest"
+"brew:gh" = "latest"
+"brew:git" = "latest"
+"brew:git-lfs" = "latest"
+"brew:htop" = "latest"
+"brew:imagemagick" = "latest"
+"brew:jq" = "latest"
+"brew:lazygit" = "latest"
+"brew:neovim" = "latest"
+"brew:pandoc" = "latest"
+"brew:ripgrep" = "latest"
+"brew:shellcheck" = "latest"
+"brew:starship" = "latest"
+"brew:tmux" = "latest"
+"brew:tuicr" = "latest"
+"brew:unar" = "latest"
+"brew:vale" = "latest"
+"brew:watchman" = "latest"
+"brew:wifi-password" = "latest"
+"brew:zoxide" = "latest"
+"brew-cask:1password-cli" = "latest"
+"brew-cask:dash" = "latest"
+"brew-cask:gpg-suite" = "latest"
+"brew-cask:iterm2" = "latest"
+"brew-cask:orbstack" = "latest"
+"brew-cask:raycast" = "latest"
+"brew-cask:spotify" = "latest"
+"brew:mariadb" = { env = "personal" }
+"brew:postgresql@18" = { env = "personal" }
+"brew-cask:calibre" = { env = "personal" }
+"brew-cask:protonvpn" = { env = "personal" }
+"brew-cask:rider" = { env = "personal" }
+"brew-cask:send-to-kindle" = { env = "personal" }
+"brew-cask:tableplus" = { env = "personal" }
 
 # fzf.fish, loaded by config.fish. Bump ref to update it.
 [bootstrap.repos]
@@ -58,6 +104,7 @@ manifest = "git"
 # The post-tools hook installs the plugins it lists.
 "~/.tmux/plugins/tpm" = { url = "https://github.com/tmux-plugins/tpm.git", ref = "99469c4a9b1ccf77fade25842dc7bafbc8ce9946" }
 
+# fish comes from [bootstrap.packages], which runs before this step.
 [bootstrap.user]
 login_shell = "fish"
 
@@ -73,10 +120,6 @@ args = ["property", "--set", '{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc
 run_at_load = true
 
 [bootstrap.hooks]
-# Homebrew owns packages, listed in ~/.Brewfile. --no-upgrade installs only
-# what is missing, so a repair run changes no versions; `brewup` upgrades. It
-# runs before the login shell step, which needs fish.
-pre-user = "brew bundle --global --no-upgrade"
 # Screenshot folder. A hook, not [bootstrap.settings.macos.defaults], because
 # mise writes defaults values as written and would need /Users/<name>.
 pre-defaults = "mkdir -p ~/Pictures/Screenshots && defaults write com.apple.screencapture location -string ~/Pictures/Screenshots && defaults write com.apple.screencapture location-screenshot -string ~/Pictures/Screenshots"

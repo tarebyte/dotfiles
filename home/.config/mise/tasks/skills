@@ -7,7 +7,8 @@
 # `gh skill update --all` for that.
 #
 # Skills that a tool installs itself (rex, Xirp) are left to that tool.
-# Personal skills install only when ~/.config/dotfiles/env says "personal".
+# Personal skills install only when ~/.config/dotfiles/env, the config
+# environment, says "personal".
 
 skills="$HOME/.claude/skills"
 

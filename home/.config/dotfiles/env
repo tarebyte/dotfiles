@@ -1,1 +1,1 @@
-{{ vars.dotfiles_env }}
+{{ mise_env | first }}
