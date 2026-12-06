@@ -26,8 +26,7 @@
     "claude-md-management@claude-plugins-official": true,
     "code-review@claude-plugins-official": true,
     "mattpocock-skills@claude-plugins-official": true,
-    "claude-code-setup@claude-plugins-official": true,
-    "context7@claude-plugins-official": true
+    "claude-code-setup@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "anthropic-agent-skills": {
