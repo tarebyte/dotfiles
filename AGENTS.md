@@ -9,11 +9,11 @@ Personal dotfiles for macOS and GitHub Codespaces.
 
 ## Commands
 
-Run `mise run test` after editing a script, and `mise run lint` after editing fish or Lua. The tasks live in the repo-root `mise.toml`; run `mise trust` once per Mac. CI runs the same tasks.
+Run `mise run test` after editing a script or a mise file task, and `mise run lint` after editing fish or Lua. The tasks live in the repo-root `mise.toml`; run `mise trust` once per Mac. CI runs the same tasks.
 
 | Command | Purpose |
 |---------|---------|
-| `script/setup` | First run. In a Codespace it runs `setup-codespace`, then `install-codespace-tools`. On macOS it installs Homebrew and mise if missing, runs `brew update` because `homebrew_metadata` needs Homebrew 6.0.22 or newer, asks for the config environment, then runs `mise bootstrap -E <env> --prompt-vars` with `MISE_CONFIG_DIR` pointed at the repo, because `~/.config/mise` is not linked yet. A second run saves the environment with `--save-env`, which writes to `MISE_CONFIG_DIR`. |
+| `script/setup` | First run. Codespaces get links and tools; macOS gets Homebrew, mise, then `mise bootstrap`. |
 | `mise bootstrap` | Apply everything. Safe to re-run, and also the recovery command. Hooks run every time, so it restarts Dock and SystemUIServer. It installs missing packages without upgrading any; the `brewup` abbreviation (`brew upgrade`) upgrades them. |
 | `mise dot apply` | Apply only the dotfiles: links, the git config, `allowed_signers`, and the shared Claude Code settings. Run it after adding a file to `home/` or editing a template. |
 | `mise bootstrap status`, `mise dot status` | Show what differs from the config. |
@@ -63,11 +63,8 @@ In Codespaces, `script/setup-codespace` writes a git config with only the templa
 
 ## Codespaces
 
-- `script/setup` touches `~/.local/state/gh-csd/setup-ready` after `setup-codespace` and `setup-complete` after `install-codespace-tools`. The `gh csd` extension watches both.
 - `script/setup-codespace` adds one line to `~/.bashrc` and `~/.zshrc` that sources `codespaces/shellrc`. Keep `shellrc` valid in both bash and zsh. Per-Codespace overrides go in `~/.shellrc.local`.
-- `script/install-codespace-tools` installs mise to `~/.local/share/dotfiles/mise`, off `PATH`, so project scripts cannot run it. It installs `codespaces/mise.toml` and links every executable in each tool's bin directory into `~/.local/share/dotfiles/bin`. Keep language runtimes out, so rbenv, the image's runtimes, and project `.tool-versions` files stay in charge.
-- `shellrc` puts that directory first on `PATH`, so these versions win over older copies in the image, such as an nvim too old for LazyVim or an fzf without `--popup`. Runtimes are not in it, so the image's stay in charge.
-- Plugin failures print a `⚠` line and do not fail the script, because plugins also install on first launch. CI fails on them.
+- Keep language runtimes out of `codespaces/mise.toml`, so rbenv, the image's runtimes, and project `.tool-versions` files stay in charge.
 - The supported floor is Ubuntu 24.04, because tree-sitter's prebuilt CLI needs its glibc (2.39).
 - Codespaces get no fish, Starship, Homebrew, or Claude Code files, and no language servers, so `lsp.lua` attaches fewer servers there.
 
@@ -75,21 +72,21 @@ Shell features usually need both `config.fish` and `codespaces/shellrc`. Per-hos
 
 ## CI
 
-`.github/workflows/ci.yml` runs `mise run test` and `mise run lint`, plus two jobs:
+`.github/workflows/ci.yml` runs `mise run test`, `mise run lint`, `mise dot apply` into a throwaway `HOME`, and the Codespaces scripts on `ubuntu:24.04`.
 
-- **`dotfiles`** runs `mise dot apply` into a throwaway `HOME` and fails on any `WARN` line, because mise only warns when it ignores an entry or group.
-- **`codespace-tools`** runs both Codespaces scripts on `ubuntu:24.04`.
-
-Notes:
-
-- shellcheck and stylua come from the repo's `mise.toml`, so CI and every Mac run the same version.
-- stylua is pinned in both the repo's `mise.toml` (for CI) and `home/.config/mise/config.toml` (for Neovim). Bump both together; `script/test` fails when they differ. A new stylua major version may reformat files; commit the reflow in the same change.
 - To add a validator, add a `lint:*` task that finds files with `git ls-files`. `lint` depends on `lint:*`, so `mise run lint` and CI pick it up.
 - CI checks only the dotfiles part of `bootstrap.toml`. Run `mise bootstrap --dry-run` on a Mac after editing the rest.
 
+## Pins
+
+`script/test` fails when a pin differs between its two files. Bump both together:
+
+- stylua: the repo-root `mise.toml` (for CI) and `home/.config/mise/config.toml` (for Neovim). A new major version may reformat files; commit the reflow in the same change.
+- TPM `ref`: `[bootstrap.repos]` in `bootstrap.toml` and in `codespaces/mise.toml`.
+
 ## Tools: mise or Homebrew
 
-mise owns language runtimes, every tool Neovim invokes, and tools Homebrew does not have (`npm:cf`). Declare those in `home/.config/mise/config.toml`; Mason is disabled, so a server missing from mise never attaches. Everything else goes in `[bootstrap.packages]` in `bootstrap.toml` as `brew:` or `brew-cask:` entries, because Homebrew can't see tools that mise installs.
+mise owns language runtimes, every tool Neovim invokes, and tools Homebrew does not have (`npm:cf`). Declare those in `home/.config/mise/config.toml`. Mason is disabled, so the `ensure_installed` lists in LazyVim extras do nothing and a server missing from mise never attaches. Everything else goes in `[bootstrap.packages]` in `bootstrap.toml` as `brew:` or `brew-cask:` entries, because Homebrew can't see tools that mise installs.
 
 - **Packages:** mise installs missing formulae and casks without running `brew`. `homebrew_metadata = true` makes it write Homebrew's records, so `brew list`, `brew upgrade`, and `brew uninstall` see them, and Homebrew owns upgrades. Removing an entry uninstalls nothing; `prune` also removes formulae installed by hand, so always pass `--dry-run` first.
 
@@ -99,7 +96,7 @@ mise owns language runtimes, every tool Neovim invokes, and tools Homebrew does 
 
 ## Neovim
 
-LazyVim base in `home/.config/nvim/`, with language servers and formatters configured in `lua/plugins/lsp.lua` under `opts.servers`. The `ensure_installed` lists in LazyVim extras do nothing; declare those tools in mise.
+LazyVim base in `home/.config/nvim/`, with language servers and formatters configured in `lua/plugins/lsp.lua` under `opts.servers`.
 
 - Toggle extras with `:LazyExtras` and commit `lazyvim.json`.
 - `lazy-lock.json` is gitignored so mise never links it. Plugin versions are not pinned.
@@ -124,12 +121,4 @@ These choices are intentional:
 
 ## tmux
 
-Prefix `Ctrl-f`, base index 1, vi copy mode, TPM plugins. Catppuccin follows the terminal's appearance through the `client-dark-theme` and `client-light-theme` hooks. On macOS, `[bootstrap.repos]` clones TPM and a `post-tools` hook installs missing tmux and Neovim plugins. Codespaces clone TPM from `[bootstrap.repos]` in `codespaces/mise.toml`; bump its `ref` with the macOS one; `script/test` fails when they differ. Updates stay manual: `prefix + U` and `:Lazy sync`.
-
-## macOS settings
-
-`bootstrap.toml` sets the Lock Screen hot corner, Caps Lock → Control (a LaunchAgent named `dev.mise.keyboard-remapping`), and fish as the login shell. The screenshot folder is set by the `pre-defaults` hook, because mise writes `defaults` values without `~` expansion.
-
-## Dev focus
-
-Ruby and Rails first (Sorbet, ruby-lsp, RuboCop, vim-rails, pry), then Go, Lua, Node, and Rust. Their tools come from mise.
+Prefix `Ctrl-f`, base index 1, vi copy mode, TPM plugins. Catppuccin follows the terminal's appearance through the `client-dark-theme` and `client-light-theme` hooks. On macOS, `[bootstrap.repos]` clones TPM and a `post-tools` hook installs missing tmux and Neovim plugins. Codespaces clone TPM from `[bootstrap.repos]` in `codespaces/mise.toml`. Updates stay manual: `prefix + U` and `:Lazy sync`.
