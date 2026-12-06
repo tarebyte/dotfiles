@@ -7,8 +7,8 @@
 # `gh skill update --all` for that.
 #
 # Skills that a tool installs itself (rex, Xirp) are left to that tool.
-# Personal skills install only when ~/.config/dotfiles/env, the config
-# environment, says "personal".
+# Personal skills install only when the mise config environment, which mise
+# passes to tasks as MISE_ENV, is "personal".
 
 skills="$HOME/.claude/skills"
 
@@ -35,7 +35,7 @@ install planetscale/database-skills mysql mysql
 install planetscale/database-skills postgres postgres
 install agavra/tuicr tuicr tuicr
 
-if [ "$(cat "$HOME/.config/dotfiles/env" 2>/dev/null)" = personal ]; then
+if [ "${MISE_ENV:-}" = personal ]; then
 	# 21 Mac app skills. bama is one of them, so its folder marks the set.
 	install daveebbelaar/bama bama --all
 fi

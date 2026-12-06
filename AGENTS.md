@@ -27,7 +27,7 @@ Don't test bootstrap in a sandbox with its own `MISE_DATA_DIR` while the real `~
 - The repo can be cloned anywhere. `dotfiles.root` is a Tera template that resolves the link to `bootstrap.toml` and walks up to the repo. A plain relative path would resolve from the link in `~/.config/mise`, not from the repo. After moving the clone, run `script/setup` from the new path to relink everything.
 - One group, `[dotfile_groups.home]`, links each file Git tracks in `home/` into `~` (`manifest = "git"`). Untracked files are never linked, so `.gitignore` is the only ignore list.
 - The group creates real directories and links each file, so runtime writes such as `fish_variables` land in `$HOME`, not in the repo.
-- Files that are rendered or merged, not linked, are `entries` of the group: the git config, `allowed_signers`, `~/.config/dotfiles/env`, and `~/.claude/settings.json`.
+- Files that are rendered or merged, not linked, are `entries` of the group: the git config, `allowed_signers`, and `~/.claude/settings.json`.
 - mise refuses to replace a real file in the way. Move it aside or pass `--force`.
 - Editing a linked file in `~` edits the repo copy, so `git diff` shows it at once.
 
@@ -44,7 +44,7 @@ To remove a file, `git rm` it and run `mise dot apply`. mise removes links whose
 - Keep hooks out of the template; per-Mac apps (Xirp, rex) install them. The shared `statusLine` undoes Xirp's wrapper on each apply.
 - Work-only instructions go in untracked `~/.claude/rules/`.
 
-Skills come from three places. Skills written here live in `home/.claude/skills/` and reach every Mac. `mise run skills` runs the global file task `home/.config/mise/tasks/skills`, which installs third-party skills with `gh skill`. `mise bootstrap` runs it through its `bootstrap` task. To add a skill, edit the script's list, and gate personal-only skills on `~/.config/dotfiles/env`. Rex and Xirp install their own skills, so leave those out. Work skills stay out of this public repo.
+Skills come from three places. Skills written here live in `home/.claude/skills/` and reach every Mac. `mise run skills` runs the global file task `home/.config/mise/tasks/skills`, which installs third-party skills with `gh skill`. `mise bootstrap` runs it through its `bootstrap` task. To add a skill, edit the script's list, and gate personal-only skills on `$MISE_ENV`, which mise passes to tasks. Rex and Xirp install their own skills, so leave those out. Work skills stay out of this public repo.
 
 - The script skips a skill whose folder exists, so it never updates. Run `gh skill update --all` to update.
 - It needs `gh auth login`; without it the script prints `⚠` and exits 0. Run `mise run skills` after signing in.
@@ -93,7 +93,7 @@ mise owns language runtimes, every tool Neovim invokes, and tools Homebrew does 
 
 - **Packages:** mise installs missing formulae and casks without running `brew`. `homebrew_metadata = true` makes it write Homebrew's records, so `brew list`, `brew upgrade`, and `brew uninstall` see them, and Homebrew owns upgrades. Removing an entry uninstalls nothing; `prune` also removes formulae installed by hand, so always pass `--dry-run` first.
 
-- **Per-Mac packages** take `env = "personal"`. Each Mac saves its mise config environment with `mise bootstrap -E <env> --save-env`, in `~/.config/mise/miserc.local.toml`, and `mise dot apply` renders it into `~/.config/dotfiles/env` for the skills task. A Mac set to `work` skips those packages.
+- **Per-Mac packages** take `env = "personal"`. Each Mac saves its mise config environment with `mise bootstrap -E <env> --save-env`, in `~/.config/mise/miserc.local.toml`. mise passes it to tasks as `MISE_ENV`, which the skills task reads. A Mac set to `work` skips those packages.
 - **`ruby-lsp`** comes from a `postinstall` hook on `ruby`, because the `gem` backend's isolated `GEM_HOME` can't see `ruby-lsp-rails`. Reinstalling ruby with `--force` discards hand-installed gems.
 - **PATH order:** `config.fish` activates `~/.local/bin/mise` after the Homebrew block, so in fish a mise tool wins. In GUI apps and other shells the Homebrew copy wins. Debug with `mise which <tool>` and `type -a <tool>`. mise's `rust` puts `~/.cargo/bin` first, so a `cargo install`ed binary can shadow a mise pin.
 

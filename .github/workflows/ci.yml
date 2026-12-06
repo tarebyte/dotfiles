@@ -46,7 +46,6 @@ jobs:
           mise dot apply --yes 2>&1 | tee "$RUNNER_TEMP/apply.log"
           if grep WARN "$RUNNER_TEMP/apply.log"; then exit 1; fi
           grep -q ci@example.com "$HOME/.config/git/config"
-          [ "$(cat "$HOME/.config/dotfiles/env")" = work ]
   codespace-tools:
     runs-on: ubuntu-latest
     permissions:

@@ -37,8 +37,6 @@ manifest = "git"
 # copy it verbatim and skip [include].
 "~/.config/git/config" = { mode = "template" }
 "~/.config/local/git/allowed_signers" = { mode = "template" }
-# This Mac's config environment (personal or work), read by the skills task.
-"~/.config/dotfiles/env" = { mode = "template" }
 # Claude Code rewrites this file, so mise owns only the keys in the template
 # (deep-merged; arrays are replaced) and leaves the rest to each Mac. Hooks
 # come from per-Mac apps, so they stay out. statusLine is shared, which also
