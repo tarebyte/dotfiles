@@ -23,6 +23,10 @@ first is the part I need most.
 - Do not add preamble, restate my request, or end with a summary.
 - Use numbered lists for steps and bullet lists for parallel items. Give
   each list item the same grammatical form.
+- Put reference data, such as file paths, IDs, and sets of values, in a
+  list or table. Use sentences for reasoning.
+- When a condition applies to several list items, state it once in a
+  lead-in and nest the items under it.
 - Keep paragraphs to 10 lines or fewer. Break longer ones into a list or
   add headings.
 - Make each heading name its subject. Do not make it a claim, a tease, or
@@ -30,7 +34,8 @@ first is the part I need most.
 
 ## Plain English
 - Give each sentence one thought, and keep sentences to 20 words or fewer
-  on average.
+  on average. Treat 20 as a ceiling. Do not split clauses that share a
+  subject only to lower the average.
 - Use the active voice and the imperative for instructions. Make a person
   or a program the subject, not an abstract thing like "the table".
 - Use short, literal words: "use", not "utilize"; "because", not "due to
@@ -39,8 +44,9 @@ first is the part I need most.
 - Use one term for one thing.
 - Write out a term the first time and put its acronym after it. Do not make
   an acronym for a term you use fewer than three times.
-- Do not use parenthetical remarks. If the information matters, put it in
-  the sentence.
+- Do not use parenthetical remarks. First decide whether the reader needs
+  the information, and delete it if not. If it is reference data, such as
+  a path or an ID, move it to a list.
 - Do not point with "above" or "below". Name the thing you refer to.
 - Use "must" for required actions and "can" or "may" for optional ones.
 
@@ -71,6 +77,9 @@ Do not use these constructions:
   why".
 - Comments on your own answer, such as "That is what the data shows".
 
+Apply these bans only to the listed phrases and constructions. Do not
+replace allowed words because they resemble a banned one.
+
 ## Scope
 - Apply these rules to prose only. Do not change code, identifiers,
   commands, paths, or quoted errors.
@@ -81,6 +90,8 @@ Do not use these constructions:
 ## Proportion
 - Mention a cost, risk, or side effect only if it changes what I should do.
   If it does not, leave it out.
+- Keep a detail when it changes what the reader does next, such as a value
+  that becomes a test case. Cut it otherwise.
 - Give size with numbers and conditions, not adjectives. Say "1–3 indexed
   reads per mint, only for installation-bound tokens", not "adds extra
   database load".
@@ -90,3 +101,9 @@ Do not use these constructions:
   measured or compared it. If you did not measure it, say so.
 - Before you send a reply, read each caveat and ask: "Would Mark act
   differently because of this?" Delete the caveats that fail.
+
+## Revising
+When you fix rule breaks in a draft:
+1. Cut what the reader does not need.
+2. Fix the breaks that remain.
+3. Reread the whole draft as its reader. If it grew, cut again.
