@@ -25,3 +25,9 @@
 [credential "https://gist.github.com"]
   helper =
   helper = !/opt/homebrew/bin/gh auth git-credential
+
+# Per-Mac maintenance.repo entries. `git maintenance register` writes to the
+# rendered main config, which `mise dot apply` overwrites, so register with
+# `git maintenance register --config-file ~/.config/local/git/maintenance.gitconfig`.
+[include]
+  path = ~/.config/local/git/maintenance.gitconfig

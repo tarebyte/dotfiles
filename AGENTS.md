@@ -57,6 +57,7 @@ The git config is rendered into a real file, not linked, because VS Code Dev Con
 - `git_name`, `git_email`, `git_signingkey`, and `github_user` are mise vars, saved per Mac in `$MISE_STATE_DIR/vars.toml`. Change one with `mise vars git_email=...`, then `mise dot apply`. The signing key is an SSH public key, and mise does not validate it.
 - `home/.config/local/git/allowed_signers` renders the same vars so Git can verify its own signatures.
 - `home/.config/git/config.darwin` is linked and `[include]`d. It turns on commit signing and sets the `gh auth git-credential` helper and 1Password's `op-ssh-sign`. Keep signing and these Mac paths out of the template, because Dev Containers copy it.
+- `git maintenance register` and `git maintenance start` write `maintenance.repo` to `~/.config/git/config`, and the next `mise dot apply` deletes it. Register with `git maintenance register --config-file ~/.config/local/git/maintenance.gitconfig`. That file is per-Mac and untracked, and `config.darwin` includes it.
 - `home/.ssh/config` points `IdentityAgent` at 1Password and includes `~/.ssh/config.d/*`. Per-host SSH config goes there, never in `home/`. Starters are in `templates/`.
 
 In Codespaces, `script/setup-codespace` writes a git config with only the template's aliases, the diff-so-fancy pager, and `color.diff*`. The Codespace supplies identity, signing, and credentials.
