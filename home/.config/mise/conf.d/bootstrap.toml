@@ -52,7 +52,7 @@ manifest = "git"
 homebrew_metadata = true
 
 # env = "personal" installs only on a Mac whose saved config environment is
-# personal: `mise bootstrap -E personal --save-env`.
+# personal: `mise bootstrap -E personal --save-env`. env = "work" likewise.
 [bootstrap.packages]
 "brew:bat" = "latest"
 "brew:diff-so-fancy" = "latest"
@@ -93,6 +93,7 @@ homebrew_metadata = true
 "brew-cask:rider" = { env = "personal" }
 "brew-cask:send-to-kindle" = { env = "personal" }
 "brew-cask:tableplus" = { env = "personal" }
+"brew:uv" = { env = "work" }
 
 # fzf.fish, loaded by config.fish. Bump ref to update it.
 [bootstrap.repos]
