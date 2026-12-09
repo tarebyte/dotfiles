@@ -1,0 +1,3 @@
+# Loaded only on a Mac whose saved config environment is work.
+[dotfiles]
+"~/.claude/settings.json/work" = { source = "claude/settings.work.json", merge = true }

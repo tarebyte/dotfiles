@@ -1,0 +1,20 @@
+{
+  "name": "sorbet-lsp",
+  "lspServers": {
+    "ruby": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "if [ -e \"$(git rev-parse --show-toplevel 2>/dev/null)/.vscode/run-sorbet\" ]; then exec sorbet-lsp; else exec ruby-lsp; fi"
+      ],
+      "extensionToLanguage": {
+        ".rb": "ruby",
+        ".rake": "ruby",
+        ".gemspec": "ruby",
+        ".ru": "ruby",
+        ".rbi": "ruby"
+      },
+      "startupTimeout": 120000
+    }
+  }
+}

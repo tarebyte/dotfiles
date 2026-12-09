@@ -14,7 +14,7 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
-git ls-files -z 'script/*' home/.config/mise/tasks | xargs -0 shellcheck -x || exit 1
+git ls-files -z 'script/*' home/.config/mise/tasks home/.local/bin | xargs -0 shellcheck -x || exit 1
 
 if [ -t 1 ]; then
     RED='\033[0;31m'

@@ -43,6 +43,9 @@ To remove a file, `git rm` it and run `mise dot apply`. mise removes links whose
 - Removing a key from the template does not remove it from the file.
 - Keep hooks out of the template; per-Mac apps (Xirp, rex) install them. The shared `statusLine` undoes Xirp's wrapper on each apply.
 - Work-only instructions go in untracked `~/.claude/rules/`.
+- Per-environment keys live in `home/.config/mise/claude/settings.<env>.json`, merged by `config.work.toml` or `config.personal.toml`. Personal Macs enable `ruby-lsp`; work Macs disable it and enable `sorbet-lsp`. Two merges must not set the same key, so keep these keys out of the shared template. On a new Mac, run `mise dot apply` twice: the first run links the env config, and the second merges it.
+
+`plugins/sorbet-lsp` is a Claude Code plugin from this repo's marketplace (`.claude-plugin/marketplace.json`, added as `tarebyte-dotfiles` from GitHub, so changes reach Macs only after a push). In a repo with `.vscode/run-sorbet` it runs `home/.local/bin/sorbet-lsp`, which Neovim's `vscode_sorbet` server also runs on macOS; elsewhere it runs `ruby-lsp`, matching the `root_dir` logic in `lsp.lua`.
 
 Skills come from three places. Skills written here live in `home/.claude/skills/` and reach every Mac. `mise run skills` runs the global file task `home/.config/mise/tasks/skills`, which installs third-party skills with `gh skill`. `mise bootstrap` runs it through its `bootstrap` task. To add a skill, edit the script's list, and gate personal-only skills on `$MISE_ENV`, which mise passes to tasks. Rex and Xirp install their own skills, so leave those out. Work skills stay out of this public repo.
 

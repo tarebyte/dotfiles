@@ -1,0 +1,34 @@
+#!/bin/sh
+#
+# sorbet-lsp
+#
+# Start Sorbet's language server on macOS for the repo that holds the current
+# directory. .vscode/run-sorbet fails on macOS (no bin/bundle locally, no
+# nproc), so run the Gemfile.lock's sorbet-static binary directly. Stdout is
+# the LSP stream, so everything else goes to stderr. Neovim's vscode_sorbet
+# server and the sorbet-lsp Claude Code plugin both run this.
+
+set -eu
+
+# Sorbet reads sorbet/config and Gemfile.lock relative to the repo root.
+cd "$(git rev-parse --show-toplevel)"
+
+# Use the repo's Ruby, which may differ from the caller's.
+gem() { mise exec -- gem "$@"; }
+sorbet_path() { gem contents sorbet-static -v "$v" 2>/dev/null | grep 'libexec/sorbet$'; }
+
+v=$(sed -n 's/^    sorbet-static (\([0-9.]*\).*/\1/p' Gemfile.lock 2>/dev/null | head -1)
+if [ -z "$v" ]; then
+	echo "sorbet-lsp: no sorbet-static in $PWD/Gemfile.lock" >&2
+	exit 1
+fi
+sorbet=$(sorbet_path) || {
+	gem install sorbet-static -v "$v" --platform universal-darwin --no-document >&2
+	sorbet=$(sorbet_path)
+}
+
+mkdir -p tmp/sorbet
+set -- --lsp --cache-dir tmp/sorbet --max-threads $(($(sysctl -n hw.ncpu) / 2))
+# Sorbet exits without watchman.
+command -v watchman >/dev/null || set -- "$@" --disable-watchman
+exec "$sorbet" "$@"

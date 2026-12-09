@@ -1,0 +1,3 @@
+# Loaded only on a Mac whose saved config environment is personal.
+[dotfiles]
+"~/.claude/settings.json/personal" = { source = "claude/settings.personal.json", merge = true }

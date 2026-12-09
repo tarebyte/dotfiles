@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "ruby-lsp@claude-plugins-official": false,
+    "sorbet-lsp@tarebyte-dotfiles": true
+  }
+}

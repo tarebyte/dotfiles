@@ -49,26 +49,11 @@ return {
           end,
         },
         vscode_sorbet = {
-          -- On macOS, .vscode/run-sorbet fails (no bin/bundle locally, no nproc), so run
-          -- the Gemfile.lock's sorbet-static binary directly. Stdout is the LSP stream.
+          -- On macOS, .vscode/run-sorbet fails; ~/.local/bin/sorbet-lsp says why.
           -- Run from the repo root, like VS Code's "cwd": "${workspaceFolder}". Neovim's
           -- default cwd is its own, so sorbet/config and Gemfile.lock are missed otherwise.
           cmd = function(dispatchers, config)
-            local argv = vim.fn.has("mac") == 1
-                and {
-                  "mise",
-                  "exec",
-                  "--",
-                  "sh",
-                  "-c",
-                  [[
-v=$(sed -n 's/^    sorbet-static (\([0-9.]*\).*/\1/p' Gemfile.lock | head -1)
-gem list -i sorbet-static -v "$v" >/dev/null || gem install sorbet-static -v "$v" --platform universal-darwin --no-document >&2
-mkdir -p tmp/sorbet
-exec "$(gem contents sorbet-static -v "$v" | grep 'libexec/sorbet$')" --lsp --cache-dir tmp/sorbet --max-threads $(( $(sysctl -n hw.ncpu) / 2 )) $(command -v watchman >/dev/null || echo --disable-watchman)
-]],
-                }
-              or { ".vscode/run-sorbet", "--lsp" }
+            local argv = vim.fn.has("mac") == 1 and { "sorbet-lsp" } or { ".vscode/run-sorbet", "--lsp" }
             -- Sorbet exits without watchman, which codespaces do not install.
             if vim.fn.has("mac") == 0 and vim.fn.executable("watchman") == 0 then
               table.insert(argv, "--disable-watchman")

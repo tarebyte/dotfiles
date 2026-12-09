@@ -1,0 +1,13 @@
+{
+  "name": "tarebyte-dotfiles",
+  "owner": {
+    "name": "tarebyte"
+  },
+  "plugins": [
+    {
+      "name": "sorbet-lsp",
+      "description": "Sorbet in repos with .vscode/run-sorbet, Ruby LSP everywhere else",
+      "source": "./plugins/sorbet-lsp"
+    }
+  ]
+}
