@@ -2,5 +2,11 @@
   "enabledPlugins": {
     "ruby-lsp@claude-plugins-official": false,
     "sorbet-lsp@tarebyte-dotfiles": true
+  },
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high",
+      "autoCompactWindow": 1000000
+    }
   }
 }

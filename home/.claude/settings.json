@@ -2,12 +2,6 @@
   "outputStyle": "Plain",
   "theme": "dark-ansi",
   "tui": "fullscreen",
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "medium",
-      "autoCompactWindow": "auto"
-    }
-  },
   "promptSuggestionEnabled": false,
   "awaySummaryEnabled": false,
   "idleCompaction": false,

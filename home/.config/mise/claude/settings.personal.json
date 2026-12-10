@@ -1,5 +1,11 @@
 {
   "enabledPlugins": {
     "ruby-lsp@claude-plugins-official": true
+  },
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium",
+      "autoCompactWindow": "auto"
+    }
   }
 }
