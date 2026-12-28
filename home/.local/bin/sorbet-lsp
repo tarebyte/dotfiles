@@ -6,7 +6,7 @@
 # directory. .vscode/run-sorbet fails on macOS (no bin/bundle locally, no
 # nproc), so run the Gemfile.lock's sorbet-static binary directly. Stdout is
 # the LSP stream, so everything else goes to stderr. Neovim's vscode_sorbet
-# server and the sorbet-lsp Claude Code plugin both run this.
+# server and the ruby language server in ~/.apm-work/apm.yml both run this.
 
 set -eu
 

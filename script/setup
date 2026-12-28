@@ -44,7 +44,7 @@ MISE="$HOME/.local/bin/mise"
 [ -x "$MISE" ] || curl -fsSL https://mise.run | MISE_INSTALL_PATH="$MISE" sh
 
 # This Mac's config environment. [bootstrap.packages] entries with
-# env = "personal" and the skills task follow it.
+# env = "personal" follow it.
 env="${MISE_ENV:-}"
 if [ -z "$env" ]; then
 	printf "This Mac's environment (personal or work): "

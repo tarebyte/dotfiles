@@ -10,24 +10,9 @@
     "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1"
   },
   "enabledPlugins": {
-    "example-skills@anthropic-agent-skills": false,
-    "lua-lsp@claude-plugins-official": true,
-    "ponytail@ponytail": true,
-    "swift-lsp@claude-plugins-official": true,
-    "gopls-lsp@claude-plugins-official": true,
-    "code-simplifier@claude-plugins-official": true,
-    "claude-md-management@claude-plugins-official": true,
-    "code-review@claude-plugins-official": true,
-    "mattpocock-skills@claude-plugins-official": true,
-    "claude-code-setup@claude-plugins-official": true
+    "ponytail@ponytail": true
   },
   "extraKnownMarketplaces": {
-    "anthropic-agent-skills": {
-      "source": {
-        "source": "github",
-        "repo": "anthropics/skills"
-      }
-    },
     "ponytail": {
       "source": {
         "source": "github",
@@ -38,12 +23,6 @@
       "source": {
         "source": "github",
         "repo": "vale-cli/agent-tools"
-      }
-    },
-    "tarebyte-dotfiles": {
-      "source": {
-        "source": "github",
-        "repo": "tarebyte/dotfiles"
       }
     }
   },

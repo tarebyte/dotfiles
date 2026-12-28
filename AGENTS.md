@@ -37,20 +37,24 @@ To remove a file, `git rm` it and run `mise dot apply`. mise removes links whose
 
 ### Claude Code settings
 
+`home/.agents/AGENTS.md` holds the personal instructions for every agent. Claude Code, Codex, Copilot, and OpenCode each read it through a link at their own path. Edit that file, not the links.
+
 `~/.claude/settings.json` is merged, not linked, because Claude Code rewrites it. mise owns only the keys in `home/.claude/settings.json` and leaves every other key to each Mac. Objects deep-merge; arrays and other values are replaced.
 
 - A shared key changed in Claude Code's UI reverts on the next `mise dot apply`. Change the template instead.
 - Removing a key from the template does not remove it from the file.
 - Keep hooks out of the template; per-Mac apps (Xirp, rex) install them. The shared `statusLine` undoes Xirp's wrapper on each apply.
 - Work-only instructions go in untracked `~/.claude/rules/`.
-- Per-environment keys live in `home/.config/mise/claude/settings.<env>.json`, merged by `config.work.toml` or `config.personal.toml`. Personal Macs enable `ruby-lsp`; work Macs disable it and enable `sorbet-lsp`. Two merges must not set the same key, so keep these keys out of the shared template. On a new Mac, run `mise dot apply` twice: the first run links the env config, and the second merges it.
+- Per-environment keys live in `home/.config/mise/claude/settings.<env>.json`, merged by `config.work.toml` or `config.personal.toml`. Personal Macs enable `ruby-lsp`; work Macs disable it, because `~/.apm-work/apm.yml` supplies the Ruby language server. Two merges must not set the same key, so keep these keys out of the shared template. On a new Mac, run `mise dot apply` twice: the first run links the env config, and the second merges it.
 
-`plugins/sorbet-lsp` is a Claude Code plugin from this repo's marketplace (`.claude-plugin/marketplace.json`, added as `tarebyte-dotfiles` from GitHub, so changes reach Macs only after a push). In a repo with `.vscode/run-sorbet` it runs `home/.local/bin/sorbet-lsp`, which Neovim's `vscode_sorbet` server also runs on macOS; elsewhere it runs `ruby-lsp`, matching the `root_dir` logic in `lsp.lua`.
+On work Macs, `~/.apm-work/apm.yml` sets the Ruby language server for Claude Code, Copilot, and OpenCode. In a repo with `.vscode/run-sorbet` it runs `home/.local/bin/sorbet-lsp`, which Neovim's `vscode_sorbet` server also runs on macOS; elsewhere it runs `ruby-lsp`, matching the `root_dir` logic in `lsp.lua`.
 
-Skills come from three places. Skills written here live in `home/.claude/skills/` and reach every Mac. `mise run skills` runs the global file task `home/.config/mise/tasks/skills`, which installs third-party skills with `gh skill`. `mise bootstrap` runs it through its `bootstrap` task. To add a skill, edit the script's list, and gate personal-only skills on `$MISE_ENV`, which mise passes to tasks. Rex and Xirp install their own skills, so leave those out. Work skills stay out of this public repo.
+Skills, MCP servers, and the Go and Lua language servers come from APM, for Claude Code, Codex, Copilot, and OpenCode. `home/.apm/apm.yml` lists the personal ones. `mise run skills` runs the global file task `home/.config/mise/tasks/skills`, which installs that manifest and, on Macs that have one, `~/.apm-work/apm.yml`. `mise bootstrap` runs it through its `bootstrap` task. Work skills and servers stay out of this public repo, in `~/.apm-work`. Rex and Xirp install their own skills, so leave those out.
 
-- The script skips a skill whose folder exists, so it never updates. Run `gh skill update --all` to update.
-- It needs `gh auth login`; without it the script prints `⚠` and exits 0. Run `mise run skills` after signing in.
+- Skills written here live in `skills/`, not `home/`, so that only APM writes `~/.claude/skills`. APM fetches them from GitHub, so a change reaches a Mac after a push and `apm update -g`.
+- `~/.apm/apm.yml` is a link, so `apm install -g <package>` edits the repo's copy. Keep absolute paths out of it.
+- Each Mac has its own untracked `apm.lock.yaml`. The first install takes the latest versions, and later ones keep them. Run `apm update -g` to update them, and `APM_HOME=~/.apm-work apm update -g` for work.
+- Do not use `gh skill` for these folders. APM would treat its changes as edits.
 
 ## Git identity
 
@@ -94,7 +98,7 @@ mise owns language runtimes, every tool Neovim invokes, and tools Homebrew does 
 
 - **Packages:** mise installs missing formulae and casks without running `brew`. `homebrew_metadata = true` makes it write Homebrew's records, so `brew list`, `brew upgrade`, and `brew uninstall` see them, and Homebrew owns upgrades. Removing an entry uninstalls nothing; `prune` also removes formulae installed by hand, so always pass `--dry-run` first.
 
-- **Per-Mac packages** take `env = "personal"`. Each Mac saves its mise config environment with `mise bootstrap -E <env> --save-env`, in `~/.config/mise/miserc.local.toml`. mise passes it to tasks as `MISE_ENV`, which the skills task reads. A Mac set to `work` skips those packages.
+- **Per-Mac packages** take `env = "personal"`. Each Mac saves its mise config environment with `mise bootstrap -E <env> --save-env`, in `~/.config/mise/miserc.local.toml`. A Mac set to `work` skips those packages.
 - **`ruby-lsp`** comes from a `postinstall` hook on `ruby`, because the `gem` backend's isolated `GEM_HOME` can't see `ruby-lsp-rails`. Reinstalling ruby with `--force` discards hand-installed gems.
 - **PATH order:** `config.fish` activates `~/.local/bin/mise` after the Homebrew block, so in fish a mise tool wins. In GUI apps and other shells the Homebrew copy wins. Debug with `mise which <tool>` and `type -a <tool>`. mise's `rust` puts `~/.cargo/bin` first, so a `cargo install`ed binary can shadow a mise pin.
 

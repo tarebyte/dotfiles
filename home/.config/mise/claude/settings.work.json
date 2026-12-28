@@ -1,7 +1,6 @@
 {
   "enabledPlugins": {
-    "ruby-lsp@claude-plugins-official": false,
-    "sorbet-lsp@tarebyte-dotfiles": true
+    "ruby-lsp@claude-plugins-official": false
   },
   "modelSettings": {
     "claude-opus-5-5": {
