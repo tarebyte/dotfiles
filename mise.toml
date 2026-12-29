@@ -4,7 +4,7 @@
 
 [tools]
 shellcheck = "latest"
-stylua = "v2.6.0"
+stylua = "v2.7.0"
 
 [tasks.test]
 description = "shellcheck and the Codespaces tests"

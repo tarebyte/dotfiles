@@ -3,15 +3,15 @@
 bun = "latest"
 go = "latest"
 gofumpt = "latest"
-golangci-lint = "v2.15.0"
+golangci-lint = "v2.16.0"
 harper-ls = "latest"
 lua = "latest"
 node = "latest"
 # postinstall, not the `gem` backend: the backend's isolated GEM_HOME can't see
 # ruby-lsp-rails, so lsp.lua's addonSettings would configure an unloadable addon.
-ruby = { version = "4.0.10", postinstall = "gem install ruby-lsp" }
+ruby = { version = "4.1.0", postinstall = "gem install ruby-lsp" }
 rust = "latest"
-stylua = "v2.6.0"
+stylua = "v2.7.0"
 tree-sitter = "latest"
 "aqua:LuaLS/lua-language-server" = "latest"
 "go:golang.org/x/tools/cmd/goimports" = "latest"
@@ -19,7 +19,8 @@ tree-sitter = "latest"
 "npm:@tailwindcss/language-server" = "latest"
 # The Playwright MCP server in ~/.apm/apm.yml.
 "npm:@playwright/mcp" = "latest"
-"npm:cf" = "1.0.0-beta.26"
+"npm:cf" = "1.3.0"
+"npm:@opencode/cli" = { version = "latest", allow_builds = ["@opencode/cli"] }
 
 [settings]
 auto_update = true
