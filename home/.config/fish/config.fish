@@ -52,6 +52,10 @@ if test -d $HOME/.docker/bin
     fish_add_path -aP $HOME/.docker/bin
 end
 
+if test -d $HOME/.bin
+    fish_add_path -aP $HOME/.bin
+end
+
 if test -d $HOME/.local/bin
     fish_add_path -aP $HOME/.local/bin
 end
