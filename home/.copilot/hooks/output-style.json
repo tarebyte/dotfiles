@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "hooks": {
+    "userPromptSubmitted": [{
+      "type": "command",
+      "bash": "printf '%s\\n' '{\"additionalContext\":\"Before sending, apply my Plain style. Lead with the answer. Cut anything that would not change what I do next. Check for banned phrases and constructions. Revise silently.\"}'"
+    }]
+  }
+}
