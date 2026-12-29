@@ -15,7 +15,10 @@ My macOS and GitHub Codespaces dotfiles. On macOS they are managed with [mise](h
 - Fish, Starship, and tmux
 - Neovim with LazyVim
 - Git configuration and aliases
-- Claude Code settings, output styles, and skills
+- Claude Code settings and output styles
+- Skills, MCP servers, and personal instructions for Claude Code, Codex, Copilot,
+  and OpenCode. [APM](https://microsoft.github.io/apm/) installs the skills and
+  servers.
 - Language runtimes and editor tools from mise
 - Apps and command-line tools from Homebrew, installed by mise
 - macOS preferences: Caps Lock as Control, a bottom-right hot corner that
@@ -41,9 +44,9 @@ git clone https://github.com/tarebyte/dotfiles ~/src/tarebyte/dotfiles && cd ~/s
 
 The first run installs Homebrew and mise. It then asks for this Mac's environment, your Git name, email, and SSH signing public key, and your GitHub username.
 
-After the first run, open a new terminal and run `gh auth login`, which Git uses for GitHub credentials, then `mise run skills` to install the Claude Code skills.
+After the first run, open a new terminal and run `gh auth login`. Git and the GitHub MCP server use that sign-in.
 
-- The environment, `personal` or `work`, selects the per-Mac packages and Claude Code skills. Change it with `mise bootstrap -E work --save-env`.
+- The environment, `personal` or `work`, selects the per-Mac packages and Claude Code settings. Change it with `mise bootstrap -E work --save-env`.
 - You can clone the repository anywhere. To move it later, run `./script/setup` again from the new path.
 
 ### Codespaces
@@ -69,6 +72,7 @@ Select this repository as your [dotfiles repository](https://docs.github.com/en/
 | Git name, email, signing key, or GitHub user | `mise vars <name>=<value>` for `git_name`, `git_email`, `git_signingkey`, or `github_user` | `mise dot apply` |
 | A dotfile | the file under `home/`; `git add` a new one, because mise links only tracked files | `mise dot apply` |
 | Language runtimes and editor tools | `home/.config/mise/config.toml` | `mise install` |
+| Agent skills, MCP servers, and language servers | `home/.apm/apm.yml` | `mise run skills` |
 | Homebrew packages | `[bootstrap.packages]` in `home/.config/mise/conf.d/bootstrap.toml`; per-Mac packages take `env = "personal"` | `mise bootstrap packages apply` |
 | Machine setup: links, preferences, and hooks | `home/.config/mise/conf.d/bootstrap.toml` | `mise bootstrap` |
 | Codespaces tools | `codespaces/mise.toml` | `script/install-codespace-tools` |
@@ -77,6 +81,7 @@ Select this repository as your [dotfiles repository](https://docs.github.com/en/
 Per-Mac files stay out of the repository:
 
 - `~/.config/fish/local_env.fish` holds Fish environment variables. Copy `home/.config/fish/local_env.fish.example` to start.
+- `~/.apm-work/apm.yml` lists work skills and servers. `mise run skills` installs it too.
 - `~/.config/1Password/ssh/agent.toml` selects SSH keys outside 1Password's default vaults. Copy `templates/1password-ssh-agent.toml.example` to start.
 - `~/.ssh/config.d/<name>` holds per-host SSH config. Copy `templates/ssh-config.example` to start.
 

@@ -17,6 +17,8 @@ tree-sitter = "latest"
 "go:golang.org/x/tools/cmd/goimports" = "latest"
 "go:golang.org/x/tools/gopls" = "latest"
 "npm:@tailwindcss/language-server" = "latest"
+# The Playwright MCP server in ~/.apm/apm.yml.
+"npm:@playwright/mcp" = "latest"
 "npm:cf" = "1.0.0-beta.26"
 
 [settings]

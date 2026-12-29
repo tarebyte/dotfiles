@@ -54,6 +54,7 @@ homebrew_metadata = true
 # env = "personal" installs only on a Mac whose saved config environment is
 # personal: `mise bootstrap -E personal --save-env`. env = "work" likewise.
 [bootstrap.packages]
+"brew:apm" = "latest"
 "brew:bat" = "latest"
 "brew:diff-so-fancy" = "latest"
 "brew:fd" = "latest"
@@ -81,6 +82,8 @@ homebrew_metadata = true
 "brew:zoxide" = "latest"
 "brew-cask:1password-cli" = "latest"
 "brew-cask:dash" = "latest"
+# The Playwright MCP server in ~/.apm/apm.yml drives Chrome.
+"brew-cask:google-chrome" = "latest"
 "brew-cask:gpg-suite" = "latest"
 "brew-cask:iterm2" = "latest"
 "brew-cask:orbstack" = "latest"
@@ -134,8 +137,7 @@ run = [
   "~/.local/bin/mise exec -- nvim --headless '+Lazy! install' +qa",
 ]
 
-# Claude Code skills, from the file task in ../tasks/skills. `mise bootstrap`
-# runs the bootstrap task last; run `mise run skills` alone after
-# `gh auth login`.
+# Agent skills and MCP servers, from the file task in ../tasks/skills. `mise
+# bootstrap` runs the bootstrap task last.
 [tasks.bootstrap]
 depends = ["skills"]

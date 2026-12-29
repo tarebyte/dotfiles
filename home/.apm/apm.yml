@@ -1,0 +1,53 @@
+# Personal agent skills, MCP servers, and language servers for Claude Code,
+# Codex, Copilot, and OpenCode.
+# `mise run skills` installs them. This repo is public, so work skills and
+# servers go in ~/.apm-work/apm.yml, which stays untracked on work Macs.
+name: personal
+version: 1.0.0
+targets: [claude, codex, copilot, opencode]
+dependencies:
+  apm:
+    - tarebyte/dotfiles/skills/sandi-metz-rules
+    - tarebyte/gh-csd/skills/codespace-dev
+    - agavra/tuicr
+    - samber/cc-skills-golang/skills/golang-code-style
+    - samber/cc-skills-golang/skills/golang-refactoring
+    - samber/cc-skills-golang/skills/golang-safety
+    - samber/cc-skills-golang/skills/golang-testing
+    # Codex and Copilot have their own.
+    - {git: "https://github.com/anthropics/skills.git", path: skills/skill-creator, targets: [claude]}
+  mcp:
+    # Claude and Codex name the header helper differently, and APM keeps only
+    # one entry per name. The full paths are for apps started outside fish,
+    # which lack Homebrew's PATH. Copilot has a built-in GitHub server.
+    # OpenCode's is in ~/.config/opencode/opencode.jsonc, because APM writes a
+    # format that drops its sign-in setting.
+    - name: github
+      registry: false
+      transport: http
+      url: https://api.githubcopilot.com/mcp/
+      targets: [claude]
+      extra:
+        headersHelper: >-
+          /opt/homebrew/bin/gh auth token | /usr/bin/jq -Rc '{Authorization: ("Bearer " + .)}'
+    - name: github-codex
+      registry: false
+      transport: http
+      url: https://api.githubcopilot.com/mcp/
+      targets: [codex]
+      extra:
+        http_headers_helper: >-
+          /opt/homebrew/bin/gh auth token | /usr/bin/jq -Rc '{Authorization: ("Bearer " + .)}'
+    - name: playwright
+      registry: false
+      transport: stdio
+      command: playwright-mcp
+      args: ["--browser", "chrome"]
+  # APM skips Codex, which has no language server support.
+  lsp:
+    - name: gopls
+      command: gopls
+      extensionToLanguage: {".go": go}
+    - name: lua
+      command: lua-language-server
+      extensionToLanguage: {".lua": lua}
