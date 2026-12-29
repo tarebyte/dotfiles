@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [{
+      "type": "command",
+      "bash": "if [[ -n $REX_BLOCK ]]; then rex __internal session-start --agent copilot 2>/dev/null | jq -Rs 'select(length > 0) | {additionalContext: .}'; fi",
+      "timeoutSec": 5
+    }]
+  }
+}
