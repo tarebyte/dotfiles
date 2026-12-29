@@ -1,9 +1,9 @@
 #!/bin/sh
 #MISE description="Install agent skills and MCP servers with APM"
 #
-# Installs what ~/.apm/apm.yml lists into Claude Code, Codex, Copilot, and
-# OpenCode, then ~/.apm-work/apm.yml on Macs that have one. A global mise file
-# task: `mise run skills`, and `mise bootstrap` through its bootstrap task.
+# Installs what ~/.apm/apm.yml lists into Claude Code, Codex, Copilot,
+# OpenCode, and Pi, then ~/.apm-work/apm.yml on Macs that have one. A global mise
+# file task: `mise run skills`, and `mise bootstrap` through its bootstrap task.
 # Each Mac has its own apm.lock.yaml, so the first install takes the latest
 # versions and later ones keep them; run `apm update -g` to update them.
 #

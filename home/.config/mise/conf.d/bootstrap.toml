@@ -43,6 +43,9 @@ manifest = "git"
 # undoes Xirp's wrapper. Removing a key from home/.claude/settings.json does
 # not remove it from the file.
 "~/.claude/settings.json/shared" = { merge = true }
+# Pi rewrites its settings too, and APM writes its other MCP servers.
+"~/.pi/agent/settings.json/shared" = { merge = true }
+"~/.pi/agent/mcp.json/shared" = { merge = true }
 
 # mise installs what is missing, without running brew, and writes Homebrew's
 # records, so `brew list`, `brew upgrade` (the `brewup` abbreviation), and

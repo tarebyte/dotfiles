@@ -37,7 +37,7 @@ To remove a file, `git rm` it and run `mise dot apply`. mise removes links whose
 
 ### Claude Code settings
 
-`home/.agents/AGENTS.md` holds the personal instructions for every agent. Claude Code, Codex, Copilot, and OpenCode each read it through a link at their own path. Edit that file, not the links.
+`home/.agents/AGENTS.md` holds the personal instructions for every agent. Claude Code, Codex, Copilot, OpenCode, and Pi each read it through a link at their own path. Edit that file, not the links.
 
 `~/.claude/settings.json` is merged, not linked, because Claude Code rewrites it. mise owns only the keys in `home/.claude/settings.json` and leaves every other key to each Mac. Objects deep-merge; arrays and other values are replaced.
 
@@ -49,11 +49,13 @@ To remove a file, `git rm` it and run `mise dot apply`. mise removes links whose
 
 On work Macs, `~/.apm-work/apm.yml` sets the Ruby language server for Claude Code, Copilot, and OpenCode. In a repo with `.vscode/run-sorbet` it runs `home/.local/bin/sorbet-lsp`, which Neovim's `vscode_sorbet` server also runs on macOS; elsewhere it runs `ruby-lsp`, matching the `root_dir` logic in `lsp.lua`.
 
-Skills, MCP servers, and the Go and Lua language servers come from APM, for Claude Code, Codex, Copilot, and OpenCode. `home/.apm/apm.yml` lists the personal ones. `mise run skills` runs the global file task `home/.config/mise/tasks/skills`, which installs that manifest and, on Macs that have one, `~/.apm-work/apm.yml`. `mise bootstrap` runs it through its `bootstrap` task. Work skills and servers stay out of this public repo, in `~/.apm-work`. Rex and Xirp install their own skills, so leave those out.
+Skills, MCP servers, and the Go and Lua language servers come from APM, for Claude Code, Codex, Copilot, OpenCode, and Pi. `home/.apm/apm.yml` lists the personal ones. `mise run skills` runs the global file task `home/.config/mise/tasks/skills`, which installs that manifest and, on Macs that have one, `~/.apm-work/apm.yml`. `mise bootstrap` runs it through its `bootstrap` task. Work skills and servers stay out of this public repo, in `~/.apm-work`. Rex and Xirp install their own skills, so leave those out.
 
 - Skills written here live in `skills/`, not `home/`, so that only APM writes `~/.claude/skills`. APM fetches them from GitHub, so a change reaches a Mac after a push and `apm update -g`.
 - `~/.apm/apm.yml` is a link, so `apm install -g <package>` edits the repo's copy. Keep absolute paths out of it.
 - Each Mac has its own untracked `apm.lock.yaml`. The first install takes the latest versions, and later ones keep them. Run `apm update -g` to update them, and `APM_HOME=~/.apm-work apm update -g` for work.
+- APM copies skills to both `~/.agents/skills` and `~/.pi/agent/skills`, and Pi reads both. `home/.pi/agent/settings.json` hides the second copy, so Pi does not warn about every skill. mise merges that file, because Pi rewrites it. It also lists Pi's packages, so add shared ones there: an apply replaces the whole list.
+- `home/.pi/agent/mcp.json` holds only Pi's GitHub server, because APM refuses headers that run a command. mise merges it into the file APM writes.
 - Do not use `gh skill` for these folders. APM would treat its changes as edits.
 
 ## Git identity

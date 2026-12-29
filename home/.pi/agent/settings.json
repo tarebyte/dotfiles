@@ -1,0 +1,4 @@
+{
+  "packages": ["git:github.com/DietrichGebert/ponytail"],
+  "skills": ["!**/.pi/agent/skills/**"]
+}
