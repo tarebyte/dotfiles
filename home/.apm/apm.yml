@@ -39,6 +39,11 @@ dependencies:
       extra:
         http_headers_helper: >-
           /opt/homebrew/bin/gh auth token | /usr/bin/jq -Rc '{Authorization: ("Bearer " + .)}'
+    - name: openaiDeveloperDocs
+      registry: false
+      transport: http
+      url: https://developers.openai.com/mcp
+      targets: [codex]
     - name: playwright
       registry: false
       transport: stdio
