@@ -3,7 +3,7 @@
   "hooks": {
     "sessionStart": [{
       "type": "command",
-      "bash": "if [[ -n $REX_BLOCK ]]; then rex __internal session-start --agent copilot 2>/dev/null | jq -Rs 'select(length > 0) | {additionalContext: .}'; fi",
+      "bash": "if [[ -n $REX_BLOCK ]]; then rex __internal session-start --agent copilot 2>/dev/null | jq -Rs 'select(length > 0) | {additionalContext: (. + \"\\nRun your own commands with your normal shell tool. Open a Rex tab or pane only when the user asks for one, or for a long-running program the user needs to watch or use.\\n\")}'; fi",
       "timeoutSec": 5
     }]
   }
