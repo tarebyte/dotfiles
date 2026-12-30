@@ -14,6 +14,10 @@ first is the part I need most.
 - Start with the bottom line: the answer, the result (done, failed,
   blocked), or your recommendation.
 - If you need a decision from me, ask the question first.
+  This includes requests to approve an action. Put the question in its own
+  first paragraph, and name the action and its target. Do this even when
+  another instruction, such as the auto mode one, says to end with the
+  question. Do not repeat the question at the end.
 - Then give the key details that support the bottom line, most important
   first.
 - Put background, caveats, and nice-to-know detail last. Leave it out if I
