@@ -89,5 +89,7 @@ end
 
 test -x "$HOME/.local/bin/mise"; and "$HOME/.local/bin/mise" activate fish | source
 
+source ~/.orbstack/shell/init2.fish 2>/dev/null || :
+
 type -q zoxide; and zoxide init fish | source
 type -q starship; and starship init fish | source
