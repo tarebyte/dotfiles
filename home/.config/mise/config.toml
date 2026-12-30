@@ -19,7 +19,7 @@ tree-sitter = "latest"
 "npm:@tailwindcss/language-server" = "latest"
 # The Playwright MCP server in ~/.apm/apm.yml.
 "npm:@playwright/mcp" = "latest"
-"npm:cf" = "1.3.0"
+"npm:cf" = "1.4.0"
 "npm:@opencode/cli" = { version = "latest", allow_builds = ["@opencode/cli"] }
 
 [settings]
