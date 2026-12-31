@@ -46,6 +46,11 @@ dependencies:
       transport: http
       url: https://developers.openai.com/mcp
       targets: [codex]
+    - name: figma
+      registry: false
+      transport: http
+      url: https://mcp.figma.com/mcp
+      targets: [claude, codex, copilot, opencode]
     - name: playwright
       registry: false
       transport: stdio
@@ -59,3 +64,6 @@ dependencies:
     - name: lua
       command: lua-language-server
       extensionToLanguage: {".lua": lua}
+    - name: sourcekit-lsp
+      command: sourcekit-lsp
+      extensionToLanguage: {".swift": swift}
