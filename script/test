@@ -129,6 +129,42 @@ test_codespace_shellrc_loads() {
     [ "$ran" = 1 ] || { echo "neither bash nor zsh is installed"; exit 1; }
 }
 
+# ------- skills -------
+
+test_skills_install_status() {
+    local sandbox=$1
+    set -e
+    export HOME="$sandbox/home"
+    export PATH="$sandbox/bin:$PATH"
+    mkdir -p "$sandbox/bin" "$HOME/.apm" "$HOME/.apm-work"
+    touch "$HOME/.apm/apm.yml" "$HOME/.apm-work/apm.yml"
+    cat > "$sandbox/bin/apm" <<'SH'
+#!/bin/sh
+echo "$APM_HOME" >> "$HOME/calls"
+case "$APM_HOME" in
+    "$HOME/.apm") exit "$PERSONAL_STATUS" ;;
+    "$HOME/.apm-work") exit "$WORK_STATUS" ;;
+esac
+SH
+    chmod +x "$sandbox/bin/apm"
+
+    local personal work expected actual
+    for personal in 0 1; do
+	for work in 0 1; do
+	    : > "$HOME/calls"
+	    expected=0
+	    if [ "$personal" -ne 0 ] || [ "$work" -ne 0 ]; then expected=1; fi
+	    actual=0
+	    PERSONAL_STATUS="$personal" WORK_STATUS="$work" \
+		"$REPO_ROOT/home/.config/mise/tasks/skills" > /dev/null 2>&1 || actual=$?
+	    [ "$actual" -eq "$expected" ] \
+		|| { echo "wrong exit status for personal=$personal work=$work"; exit 1; }
+	    [ "$(cat "$HOME/calls")" = "$(printf '%s\n' "$HOME/.apm" "$HOME/.apm-work")" ] \
+		|| { echo "both installs should run in order"; exit 1; }
+	done
+    done
+}
+
 # ------- pins -------
 
 # Print the line matching PATTERN in each FILE, without the file name, and
@@ -155,6 +191,9 @@ echo "=== setup-codespace ==="
 run_test "links configs and updates global Git preferences" test_codespace_links_and_git_config
 run_test "rc files source shellrc once"      test_codespace_rc_files_idempotent
 run_test "shellrc loads in bash and zsh"     test_codespace_shellrc_loads
+
+echo "=== skills ==="
+run_test "reports either install failure and attempts both" test_skills_install_status
 
 echo "=== pins ==="
 run_test "TPM ref and stylua version match"  test_pins_in_step

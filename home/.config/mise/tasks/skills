@@ -9,9 +9,12 @@
 #
 # Skills that a tool installs itself (rex, Xirp) are left to that tool.
 
+status=0
 for apm_home in "$HOME/.apm" "$HOME/.apm-work"; do
 	[ -f "$apm_home/apm.yml" ] || continue
-	APM_HOME="$apm_home" apm install -g </dev/null ||
+	if ! APM_HOME="$apm_home" apm install -g </dev/null; then
 		echo "⚠ Could not install $apm_home/apm.yml; run mise run skills again" >&2
+		status=1
+	fi
 done
-exit 0
+exit "$status"
