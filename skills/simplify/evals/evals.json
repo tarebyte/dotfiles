@@ -1,0 +1,23 @@
+{
+  "skill_name": "simplify",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Simplify the committed changes on this branch. Look for cleanup, not correctness bugs, and apply the fixes.",
+      "expected_output": "Four concurrent reviewers examine the branch diff. Duplicated code and redundant branching are simplified without changing intended behavior. The summary describes fixes and skips.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Simplify my uncommitted changes, including staged and unstaged changes. Keep this to cleanup, not bug hunting.",
+      "expected_output": "Includes staged and unstaged changes despite an empty branch diff, reuses the existing helper, avoids unrelated cleanup, and preserves intended behavior.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Simplify only src/report.py. Subagents are unavailable in this harness, so do the review yourself. Apply behavior-preserving cleanup, not correctness fixes.",
+      "expected_output": "Reviews all four angles in a single pass, limits cleanup to the requested file, reuses the existing helper, and explicitly reports a single-pass review.",
+      "files": []
+    }
+  ]
+}

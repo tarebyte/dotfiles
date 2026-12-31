@@ -8,6 +8,8 @@ targets: [claude, codex, copilot, opencode, pi]
 dependencies:
   apm:
     - tarebyte/dotfiles/skills/sandi-metz-rules
+    # Claude Code already has /simplify.
+    - {git: "https://github.com/tarebyte/dotfiles.git", path: skills/simplify, targets: [codex, copilot, opencode, pi]}
     - tarebyte/gh-csd/skills/codespace-dev
     - agavra/tuicr
     - samber/cc-skills-golang/skills/golang-code-style
