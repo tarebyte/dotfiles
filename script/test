@@ -35,7 +35,11 @@ run_test() {
     local sandbox
     sandbox=$(mktemp -d)
     local output
-    if output=$("$fn" "$sandbox" 2>&1); then
+    if output=$(
+	unset GIT_CONFIG GIT_CONFIG_GLOBAL
+	export XDG_CONFIG_HOME="$sandbox/home/.config"
+	"$fn" "$sandbox" 2>&1
+    ); then
         printf "  ${GREEN}PASS${NC} %s\n" "$name"
         passed=$((passed + 1))
     else
@@ -53,12 +57,18 @@ run_test() {
 test_codespace_links_and_git_config() {
     local sandbox=$1
     set -e
-    mkdir -p "$sandbox/home/.config/nvim"
-    echo stale > "$sandbox/home/.config/nvim/init.lua"
-
-    HOME="$sandbox/home" "$REPO_ROOT/script/setup-codespace" > /dev/null
-
     local home="$sandbox/home"
+    local config="$home/.config/git/config"
+    mkdir -p "$home/.config/nvim" "$home/.config/git"
+    echo stale > "$home/.config/nvim/init.lua"
+    git config --file "$config" user.email codespace@example.com
+    git config --file "$config" commit.gpgsign true
+    git config --file "$config" include.path local.gitconfig
+    git config --file "$config" core.pager cat
+
+    HOME="$home" "$REPO_ROOT/script/setup-codespace" > /dev/null
+    HOME="$home" "$REPO_ROOT/script/setup-codespace" > /dev/null
+
     [ "$(readlink "$home/.config/nvim")" = "$REPO_ROOT/home/.config/nvim" ] \
 	|| { echo "nvim config not linked"; exit 1; }
     [ "$(readlink "$home/.tmux.conf")" = "$REPO_ROOT/home/.tmux.conf" ] \
@@ -70,14 +80,16 @@ test_codespace_links_and_git_config() {
     compgen -G "$home/.config/nvim.backup.*" > /dev/null \
 	|| { echo "existing nvim config was not moved aside"; exit 1; }
 
-    local config="$home/.config/git/config"
-    # Identity, signing, and the Mac-only include stay with the Codespace.
-    ! git config --file "$config" --get-regexp '^(user|commit|include)\.' \
-	|| { echo "git config should not copy identity, signing, or includes"; exit 1; }
-    [[ $(git config --file "$config" --get core.pager) == *diff-so-fancy* ]] \
-	|| { echo "diff-so-fancy pager missing"; exit 1; }
-    git config --file "$config" --get alias.co >/dev/null \
-	|| { echo "aliases missing"; exit 1; }
+    [ "$(git config --file "$config" --get-all user.email)" = codespace@example.com ] \
+	|| { echo "Codespace Git identity was changed"; exit 1; }
+    [ "$(git config --file "$config" --get-all commit.gpgsign)" = true ] \
+	|| { echo "Codespace Git signing was changed"; exit 1; }
+    [ "$(git config --file "$config" --get-all include.path)" = local.gitconfig ] \
+	|| { echo "Codespace Git includes were changed"; exit 1; }
+    [ "$(git config --file "$config" --get-all core.pager)" = 'diff-so-fancy | less --tabs=4 -RFX' ] \
+	|| { echo "expected one diff-so-fancy pager setting"; exit 1; }
+    [ "$(git config --file "$config" --get-all alias.co)" = checkout ] \
+	|| { echo "expected one checkout alias"; exit 1; }
 }
 
 test_codespace_rc_files_idempotent() {
@@ -140,7 +152,7 @@ test_pins_in_step() {
 # ------- runner -------
 
 echo "=== setup-codespace ==="
-run_test "links configs and writes git config" test_codespace_links_and_git_config
+run_test "links configs and updates global Git preferences" test_codespace_links_and_git_config
 run_test "rc files source shellrc once"      test_codespace_rc_files_idempotent
 run_test "shellrc loads in bash and zsh"     test_codespace_shellrc_loads
 

@@ -3,7 +3,7 @@
 # script/setup-codespace
 #
 # Configure a Codespace: link the Neovim, tmux, git ignore, and ctags configs,
-# write a git config with the aliases and diff-so-fancy, and make bash and zsh
+# set global Git aliases and diff-so-fancy settings, and make bash and zsh
 # source codespaces/shellrc. script/setup runs this, then
 # script/install-codespace-tools. Safe to re-run.
 
@@ -27,14 +27,11 @@ link home/.tmux.conf         .tmux.conf
 link home/.config/git/ignore .config/git/ignore
 link home/.ctags.d           .ctags.d
 
-# Only the aliases and the diff-so-fancy pager with its colors. The Codespace
-# sets identity, signing, credentials, and everything else in its own config.
+# Set aliases and diff-so-fancy preferences in the Codespace's global config.
 GIT_KEYS='^(alias\.|core\.pager$|interactive\.difffilter$|color\.diff)'
-git_config="$HOME/.config/git/config"
-rm -f "$git_config"
 git config --file "$REPO_ROOT/home/.config/git/config" --get-regexp "$GIT_KEYS" |
 	while read -r key value; do
-		git config --file "$git_config" "$key" "$value"
+		git config --global --replace-all "$key" "$value"
 	done
 
 source_line="export DOTFILES=\"$REPO_ROOT\"; . \"\$DOTFILES/codespaces/shellrc\""

@@ -69,7 +69,7 @@ The git config is rendered into a real file, not linked, because VS Code Dev Con
 - `git maintenance register` and `git maintenance start` write `maintenance.repo` to `~/.config/git/config`, and the next `mise dot apply` deletes it. Register with `git maintenance register --config-file ~/.config/local/git/maintenance.gitconfig`. That file is per-Mac and untracked, and `config.darwin` includes it.
 - `home/.ssh/config` points `IdentityAgent` at 1Password and includes `~/.ssh/config.d/*`. Per-host SSH config goes there, never in `home/`. Starters are in `templates/`.
 
-In Codespaces, `script/setup-codespace` writes a git config with only the template's aliases, the diff-so-fancy pager, and `color.diff*`. The Codespace supplies identity, signing, and credentials.
+In Codespaces, `script/setup-codespace` uses `git config --global` to apply the template's aliases, diff-so-fancy settings, and `color.diff*`. The Codespace supplies identity, signing, and credentials.
 
 ## Codespaces
 
