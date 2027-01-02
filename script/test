@@ -71,6 +71,8 @@ test_codespace_links_and_git_config() {
 
     [ "$(readlink "$home/.config/nvim")" = "$REPO_ROOT/home/.config/nvim" ] \
 	|| { echo "nvim config not linked"; exit 1; }
+    [ "$(readlink "$home/.vimrc")" = "$REPO_ROOT/home/.vimrc" ] \
+	|| { echo "vim config not linked"; exit 1; }
     [ "$(readlink "$home/.tmux.conf")" = "$REPO_ROOT/home/.tmux.conf" ] \
 	|| { echo "tmux config not linked"; exit 1; }
     [ "$(readlink "$home/.config/git/ignore")" = "$REPO_ROOT/home/.config/git/ignore" ] \

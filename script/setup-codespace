@@ -2,7 +2,7 @@
 #
 # script/setup-codespace
 #
-# Configure a Codespace: link the Neovim, tmux, git ignore, and ctags configs,
+# Configure a Codespace: link the Vim, Neovim, tmux, git ignore, and ctags configs,
 # set global Git aliases and diff-so-fancy settings, and make bash and zsh
 # source codespaces/shellrc. script/setup runs this, then
 # script/install-codespace-tools. Safe to re-run.
@@ -23,6 +23,7 @@ link() {
 }
 
 link home/.config/nvim       .config/nvim
+link home/.vimrc             .vimrc
 link home/.tmux.conf         .tmux.conf
 link home/.config/git/ignore .config/git/ignore
 link home/.ctags.d           .ctags.d
